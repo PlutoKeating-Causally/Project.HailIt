@@ -3,21 +3,20 @@
 @font-face { font-family: 'JetBrains Mono'; font-weight: 400; font-display: swap; src: url(./fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2'); }
 @font-face { font-family: 'JetBrains Mono'; font-weight: 500; font-display: swap; src: url(./fonts/jetbrains-mono-latin-500-normal.woff2) format('woff2'); }
 
-/* 文档页与对话演示的取值；官网骨架在 family.css。只有一套深色。 */
+/* 文档页与对话演示的取值；官网骨架在 family.css。只有一套浅色。 */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   --surface: var(--site-panel);
-  --well: #080f0c;
+  --well: #e4eee9;
   --ink: var(--site-ink);
-  --ink-soft: #cfdcd5;
+  --ink-soft: #2c4a40;
   --ink-secondary: var(--site-sub);
   --line: var(--site-line);
   --line-strong: var(--site-line-strong);
-  --hover: rgb(255 255 255 / 3.5%);
+  --hover: rgb(23 72 58 / 6%);
   --identity: var(--site-accent);
-  --identity-soft: rgb(95 184 154 / 18%);
-  --bubble-mine: #1f4a3c;
-  --warning: #e5a03d;
+  --identity-soft: rgb(95 184 154 / 30%);
+  --warning: #9a5b00;
   --mono: var(--site-mono);
 }
 
@@ -38,22 +37,30 @@ summary::-webkit-details-marker { display: none; }
 /* ── Example conversation ── */
 .stage { width: 100%; max-width: 760px; margin: 0 auto; text-align: left; }
 .stage figcaption { margin-top: 1rem; text-align: center; font-size: 0.8125rem; color: var(--ink-secondary); }
-.chat { overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--site-radius); }
-.chat-head { padding: 0.8rem 1.4rem; border-bottom: 1px solid var(--line); font-size: 0.925rem; font-weight: 500; }
-.chat-body { display: flex; flex-direction: column; align-items: flex-start; gap: 0.7rem; padding: 1.4rem; font-size: 0.95rem; line-height: 1.65; }
-.site-page .bubble { margin: 0; }
-.bubble { max-width: 80%; padding: 0.55rem 0.95rem; background: var(--well); border-radius: 4px 12px 12px; }
-.bubble.mine { align-self: flex-end; background: var(--bubble-mine); border-radius: 12px 4px 12px 12px; }
+/* The conversation looks the way it does in Feishu, where HailIt lives. */
+.chat { overflow: hidden; background: #fff; color: #1f2329; border-radius: 14px; }
+.chat-head { padding: 0.8rem 1.4rem; border-bottom: 1px solid #eff0f1; font-size: 1rem; font-weight: 500; }
+.chat-body { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; padding: 1.4rem; font-size: 0.95rem; line-height: 1.6; }
+.site-page .bubble { margin: 0; color: inherit; }
+.bubble { max-width: 100%; padding: 0.5rem 0.85rem; background: #f2f3f5; border-radius: 8px; }
+.bubble.mine { align-self: flex-end; max-width: 80%; background: #d6e4ff; }
 .mine-group { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; max-width: 80%; }
 .mine-group .bubble { max-width: none; }
-.mine-group small { margin-top: 0.25rem; font-size: 0.8125rem; color: var(--ink-secondary); }
-.process { width: min(100%, 27rem); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-size: 0.875rem; }
+.mine-group small { margin-top: 0.25rem; font-size: 0.8125rem; color: #646a73; }
+.from-bot { display: flex; gap: 0.6rem; width: 100%; }
+.from-bot img { flex: none; width: 36px; height: 36px; border-radius: 50%; }
+.said { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.45rem; max-width: 30rem; }
+.who { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; color: #646a73; }
+.who span { padding: 0 0.35rem; border-radius: 4px; background: #fdf0d5; color: #8f5a00; font-size: 0.75rem; }
+.process { width: 100%; border: 1px solid #dee0e3; border-radius: 8px; font-size: 0.875rem; }
 .process summary { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0.95rem; cursor: pointer; }
-.process summary:hover { background: var(--hover); }
-.process ul { margin: 0; padding: 0.55rem 0.95rem 0.75rem; border-top: 1px solid var(--line); list-style: none; color: var(--ink-secondary); overflow-wrap: anywhere; }
+.process summary:hover { background: #f5f6f7; }
+.process ul { margin: 0; padding: 0.55rem 0.95rem 0.75rem; border-top: 1px solid #eff0f1; list-style: none; color: #646a73; overflow-wrap: anywhere; }
+.process[open] .site-faq-v { display: none; }
 .process li { display: flex; gap: 0.6rem; }
-.process b { font-weight: 500; color: var(--ink-soft); }
+.process b { font-weight: 500; color: #1f2329; }
 .process code { font-size: 0.8125rem; }
+.chat-input { margin: 0 1rem 1rem; padding: 0.6rem 0.9rem; border-radius: 8px; background: #f2f3f5; color: #646a73; font-size: 0.9rem; }
 
 /* ── Documentation ── */
 .docs { display: grid; grid-template-columns: 200px minmax(0, 1fr) 180px; gap: 48px; padding-top: 40px; line-height: 1.75; }
@@ -116,7 +123,7 @@ summary::-webkit-details-marker { display: none; }
 }
 @media (max-width: 720px) {
   html { font-size: 16px; }
-  .bubble, .mine-group { max-width: 90%; }
+  .bubble.mine, .mine-group { max-width: 90%; }
   .chat-body { padding: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

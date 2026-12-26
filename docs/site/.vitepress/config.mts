@@ -36,7 +36,7 @@ export default defineConfig({
   ],
   vite: { server: { fs: { allow: ['../..'] } } },
   markdown: {
-    theme: 'github-dark',
+    theme: 'github-light',
     codeCopyButtonTitle: '复制 / Copy',
   },
   transformHead({ page, title, description }): HeadConfig[] {

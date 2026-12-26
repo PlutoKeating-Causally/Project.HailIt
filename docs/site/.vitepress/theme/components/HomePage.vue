@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useText } from '../i18n';
 import art from '../../../../../assets/brand/hailit-square.svg?url';
-import ChatStage from './ChatStage.vue';
 import PlusIcon from './PlusIcon.vue';
 import SiteBlock from './SiteBlock.vue';
 
@@ -18,34 +17,32 @@ const t = useText();
       <a class="site-btn is-ghost" :href="`${t.prefix}/guide/quickstart`" data-skel="btn-secondary">{{ t.hero.start }} <span class="site-arrow" aria-hidden="true">→</span></a>
     </div>
     <p class="site-meta" data-skel="hero-micro">{{ t.hero.meta.join(' · ') }}</p>
+    <div class="site-hero-scene"><img src="/art/walk.webp" :alt="t.art.walk" width="1536" height="704" fetchpriority="high"></div>
   </section>
 
-  <SiteBlock id="how" :head="t.how">
-    <div class="site-demo" data-skel="demo">
-      <div class="site-demo-said">
+  <SiteBlock id="how" class="site-on-wall" :head="t.how">
+    <div class="site-duo is-hand" data-skel="demo">
+      <div class="site-sheet">
         <p class="site-label">{{ t.how.saidLabel }}</p>
         <blockquote><p><span class="site-quote" aria-hidden="true">{{ t.how.quote[0] }}</span>{{ t.how.said }}<span class="site-quote" aria-hidden="true">{{ t.how.quote[1] }}</span></p></blockquote>
-      </div>
-      <div class="site-demo-got">
-        <p class="site-label">{{ t.how.gotLabel }}</p>
-        <div class="site-note-head"><p class="site-note-project">{{ t.how.project }}</p><h3 class="site-note-title">{{ t.how.title2 }}</h3></div>
-        <dl class="site-note-rows"><div v-for="[name, text] in t.how.rows" :key="name"><dt>{{ name }}</dt><dd>{{ text }}</dd></div></dl>
         <p class="site-label is-todo">{{ t.how.askLabel }}</p>
         <ul class="site-todos"><li v-for="[name, text] in t.how.asks" :key="name"><span class="site-todo-when">{{ name }}</span><span>{{ text }}</span></li></ul>
       </div>
+      <img class="site-art" :src="`/art/hand-${t.prefix ? 'en' : 'zh'}.webp`" :alt="t.art.hand" width="928" height="1136" loading="lazy">
     </div>
   </SiteBlock>
 
   <SiteBlock id="features" :head="t.features">
-    <div class="site-feats">
-      <div v-for="[title, text] in t.features.cells" :key="title" class="site-feat" data-skel="card">
-        <h3 class="site-feat-title" data-skel="card-title">{{ title }}</h3>
-        <p class="site-feat-text" data-skel="card-text">{{ text }}</p>
+    <div class="site-duo">
+      <img class="site-art is-paint" src="/art/desk.webp" :alt="t.art.desk" width="1216" height="832" loading="lazy">
+      <div class="site-rows">
+        <div v-for="[title, text] in t.features.cells" :key="title" data-skel="card">
+          <h3 data-skel="card-title">{{ title }}</h3>
+          <p data-skel="card-text">{{ text }}</p>
+        </div>
       </div>
     </div>
   </SiteBlock>
-
-  <SiteBlock id="chat" :head="t.chat"><ChatStage /></SiteBlock>
 
   <SiteBlock id="faq" :head="t.faq">
     <div class="site-faq" data-skel="faq">

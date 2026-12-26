@@ -12,12 +12,12 @@ Send `/status` first. If nothing comes back, check the computer that runs the bo
 On the computer that runs the bot, run:
 
 ```bash
-npx -y https://github.com/PlutoKeating/lark-bot/releases/latest/download/hailit.tgz doctor
+npx -y https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest/download/hailit.tgz doctor
 ```
 
 It checks the installation, the agent and the connection to Feishu or Lark. Then go through this list:
 
-1. Is the background service running? Check with `npx -y https://github.com/PlutoKeating/lark-bot/releases/latest/download/hailit.tgz service status`.
+1. Is the background service running? Check with `npx -y https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest/download/hailit.tgz service status`.
 2. Is the computer asleep or offline?
 3. In a group, did you mention the bot? Project groups need no mention once that is turned on; in other groups it only handles messages that mention it.
 4. Are you or the group on the allowlist? See [Who can use it](/en/guide/security#who-can-use-it).
@@ -25,7 +25,7 @@ It checks the installation, the agent and the connection to Feishu or Lark. Then
 View the log like this:
 
 ```bash
-npx -y https://github.com/PlutoKeating/lark-bot/releases/latest/download/hailit.tgz service logs -n 200
+npx -y https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest/download/hailit.tgz service logs -n 200
 ```
 
 ## The bot won’t start
@@ -47,7 +47,7 @@ If only one card does nothing, it may have been handled already or expired. Use 
 
 ## Reactions or quick commands are missing
 
-If you use your own app, it may lack permissions. The [manual](https://github.com/PlutoKeating/lark-bot/blob/main/docs/MANUAL.md) (in Chinese) lists them. Permission changes take effect after you publish a new version; then restart the bot once.
+If you use your own app, it may lack permissions. The [manual](https://github.com/PlutoKeating-Causally/Project.HailIt/blob/main/docs/MANUAL.md) (in Chinese) lists them. Permission changes take effect after you publish a new version; then restart the bot once.
 
 ## The QR code won’t scan
 
@@ -76,4 +76,4 @@ Your code stays on your computer. Content the bot reads for a task is sent to th
 
 ## Report a problem
 
-An admin can send `/doctor` to get diagnostics with sensitive details removed. Check the contents, then describe what you did and what you saw in [GitHub Issues](https://github.com/PlutoKeating/lark-bot/issues).
+An admin can send `/doctor` to get diagnostics with sensitive details removed. Check the contents, then describe what you did and what you saw in [GitHub Issues](https://github.com/PlutoKeating-Causally/Project.HailIt/issues).

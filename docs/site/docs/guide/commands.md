@@ -111,7 +111,7 @@ description: HailIt 在聊天和终端里可以使用的命令。
 
 ## 终端命令
 
-在运行机器人的电脑上执行，每条前面加 `npx -y https://github.com/PlutoKeating/lark-bot/releases/latest/download/hailit.tgz`：
+在运行机器人的电脑上执行，每条前面加 `npx -y https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest/download/hailit.tgz`：
 
 | 命令 | 作用 |
 | --- | --- |
@@ -126,4 +126,4 @@ description: HailIt 在聊天和终端里可以使用的命令。
 | `leave` | 停掉并移除后台服务，会话和设置留下 |
 | `bot add\|list\|status\|remove` | 管理更多机器人 |
 
-参数细节见[完整手册](https://github.com/PlutoKeating/lark-bot/blob/main/docs/MANUAL.md)。
+参数细节见[完整手册](https://github.com/PlutoKeating-Causally/Project.HailIt/blob/main/docs/MANUAL.md)。

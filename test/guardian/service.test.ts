@@ -37,7 +37,12 @@ const services: GuardianService[] = [];
 
 afterEach(async () => {
   await Promise.all(services.splice(0).map((service) => service.stop()));
-  await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+  // A heartbeat write already in flight when stop() is called can still land while the directory is removed.
+  await Promise.all(
+    tempDirs
+      .splice(0)
+      .map((dir) => rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })),
+  );
   vi.restoreAllMocks();
 });
 

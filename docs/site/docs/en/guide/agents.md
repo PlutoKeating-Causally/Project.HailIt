@@ -40,4 +40,4 @@ After you install another agent, send `/agent` again to see it. The bot does not
 
 ## Add an agent
 
-Each agent has an adapter in a folder of its own, and the rest of the bot stays as it is. The [adapter guide](https://github.com/PlutoKeating/lark-bot/blob/main/docs/ADAPTERS.md) (in Chinese) explains how to write and test one. To ask for an agent, [open an issue](https://github.com/PlutoKeating/lark-bot/issues).
+Each agent has an adapter in a folder of its own, and the rest of the bot stays as it is. The [adapter guide](https://github.com/PlutoKeating-Causally/Project.HailIt/blob/main/docs/ADAPTERS.md) (in Chinese) explains how to write and test one. To ask for an agent, [open an issue](https://github.com/PlutoKeating-Causally/Project.HailIt/issues).

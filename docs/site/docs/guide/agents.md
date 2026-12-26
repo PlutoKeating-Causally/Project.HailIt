@@ -40,4 +40,4 @@ HailIt 不加提示词规矩，不替 agent 定计划，也不改它的设置。
 
 ## 接入一个新的 agent
 
-一个 agent 对应一个独立的适配器目录，机器人的其他部分不需要改。写法和测试要求见[适配器指南](https://github.com/PlutoKeating/lark-bot/blob/main/docs/ADAPTERS.md)。想要哪个 agent，也可以[提一个 issue](https://github.com/PlutoKeating/lark-bot/issues)。
+一个 agent 对应一个独立的适配器目录，机器人的其他部分不需要改。写法和测试要求见[适配器指南](https://github.com/PlutoKeating-Causally/Project.HailIt/blob/main/docs/ADAPTERS.md)。想要哪个 agent，也可以[提一个 issue](https://github.com/PlutoKeating-Causally/Project.HailIt/issues)。

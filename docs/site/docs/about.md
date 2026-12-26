@@ -12,7 +12,7 @@ description: HailIt 由 Causally Inc. 开发和运营，免费，源码公开。
 
 我们是 Causally Inc.，负责开发和运营 HailIt。你可以通过 <MailLink /> 联系我们。
 
-HailIt 免费，源码公开，许可证是 [MIT + NO CLAUDE（MITNC-1.0）](https://github.com/PlutoKeating/lark-bot/blob/main/LICENSE)。
+HailIt 免费，源码公开，许可证是 [MIT + NO CLAUDE（MITNC-1.0）](https://github.com/PlutoKeating-Causally/Project.HailIt/blob/main/LICENSE)。
 
 ## 你的内容
 
@@ -20,7 +20,7 @@ HailIt 装在你自己的电脑上，没有云端版本，也没有账号。你�
 
 ## 官方渠道
 
-源代码和安装包在 [GitHub](https://github.com/PlutoKeating/lark-bot)，每个安装包带 SHA-256 校验值。我们只通过这些渠道发布，别处以 HailIt 名义分发的文件，请不要运行。
+源代码和安装包在 [GitHub](https://github.com/PlutoKeating-Causally/Project.HailIt)，每个安装包带 SHA-256 校验值。我们只通过这些渠道发布，别处以 HailIt 名义分发的文件，请不要运行。
 
 ## 与其他产品的关系
 

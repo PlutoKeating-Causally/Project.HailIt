@@ -12,12 +12,12 @@ description: 机器人没反应、按钮点不动、模型报错时怎么办。
 在运行机器人的电脑上执行：
 
 ```bash
-npx -y https://github.com/PlutoKeating/lark-bot/releases/latest/download/hailit.tgz doctor
+npx -y https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest/download/hailit.tgz doctor
 ```
 
 它会检查安装、agent 和飞书连接。再按下面的顺序看：
 
-1. 后台服务是否在运行：`npx -y https://github.com/PlutoKeating/lark-bot/releases/latest/download/hailit.tgz service status`。
+1. 后台服务是否在运行：`npx -y https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest/download/hailit.tgz service status`。
 2. 电脑是否睡眠或断网。
 3. 在群里是否 @ 了机器人。项目群开启免 @ 后不用，其他群只处理 @ 它的消息。
 4. 你或这个群是否在白名单里，见[谁能使用](/guide/security#谁能使用)。
@@ -25,7 +25,7 @@ npx -y https://github.com/PlutoKeating/lark-bot/releases/latest/download/hailit.
 这样看日志：
 
 ```bash
-npx -y https://github.com/PlutoKeating/lark-bot/releases/latest/download/hailit.tgz service logs -n 200
+npx -y https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest/download/hailit.tgz service logs -n 200
 ```
 
 ## 机器人起不来了
@@ -47,7 +47,7 @@ npx -y https://github.com/PlutoKeating/lark-bot/releases/latest/download/hailit.
 
 ## 看不到表情或快捷命令
 
-用自己的应用时，可能缺少权限。需要哪些见[手册](https://github.com/PlutoKeating/lark-bot/blob/main/docs/MANUAL.md)。改完权限要发布新版本才生效，然后重启一次机器人。
+用自己的应用时，可能缺少权限。需要哪些见[手册](https://github.com/PlutoKeating-Causally/Project.HailIt/blob/main/docs/MANUAL.md)。改完权限要发布新版本才生效，然后重启一次机器人。
 
 ## 二维码扫不出来
 
@@ -76,4 +76,4 @@ npx -y https://github.com/PlutoKeating/lark-bot/releases/latest/download/hailit.
 
 ## 反馈问题
 
-管理员发 `/doctor`，会得到一份去除敏感信息的诊断包。检查内容后，在 [GitHub Issues](https://github.com/PlutoKeating/lark-bot/issues) 描述你做了什么、看到了什么。
+管理员发 `/doctor`，会得到一份去除敏感信息的诊断包。检查内容后，在 [GitHub Issues](https://github.com/PlutoKeating-Causally/Project.HailIt/issues) 描述你做了什么、看到了什么。

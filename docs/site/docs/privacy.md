@@ -82,7 +82,7 @@ HailIt 不面向 16 岁以下的未成年人，我们也不会有意收集其信
 
 ## 9. 变更
 
-功能变化时，我们会先核对数据流再更新本页。更新后在本页发布即生效，页首标注日期与版本。历史版本可在[源代码仓库](https://github.com/PlutoKeating/lark-bot)查看。
+功能变化时，我们会先核对数据流再更新本页。更新后在本页发布即生效，页首标注日期与版本。历史版本可在[源代码仓库](https://github.com/PlutoKeating-Causally/Project.HailIt)查看。
 
 ## 10. 联系
 

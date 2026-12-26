@@ -111,7 +111,7 @@ Everything here except viewing needs an admin. See [Security and permissions](/e
 
 ## Terminal commands
 
-Run these on the computer that runs the bot, with `npx -y https://github.com/PlutoKeating/lark-bot/releases/latest/download/hailit.tgz` in front:
+Run these on the computer that runs the bot, with `npx -y https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest/download/hailit.tgz` in front:
 
 | Command | What it does |
 | --- | --- |
@@ -126,4 +126,4 @@ Run these on the computer that runs the bot, with `npx -y https://github.com/Plu
 | `leave` | Stop and remove the background services; conversations and settings stay |
 | `bot add\|list\|status\|remove` | Manage additional bots |
 
-For every option, see the [full manual](https://github.com/PlutoKeating/lark-bot/blob/main/docs/MANUAL.md) (in Chinese).
+For every option, see the [full manual](https://github.com/PlutoKeating-Causally/Project.HailIt/blob/main/docs/MANUAL.md) (in Chinese).

@@ -82,7 +82,7 @@ HailIt is not intended for anyone under 16, and we do not knowingly collect pers
 
 ## 9. Changes
 
-When features change, we check the data flows before updating this page. Updates take effect when published here, with the date and version at the top. Earlier versions are available in the [source repository](https://github.com/PlutoKeating/lark-bot).
+When features change, we check the data flows before updating this page. Updates take effect when published here, with the date and version at the top. Earlier versions are available in the [source repository](https://github.com/PlutoKeating-Causally/Project.HailIt).
 
 ## 10. Contact
 

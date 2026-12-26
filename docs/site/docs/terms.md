@@ -22,7 +22,7 @@ HailIt 不需要账号。扫码的人成为机器人的管理员，由管理员�
 
 ## 3. 许可与知识产权
 
-HailIt 免费，源码公开。自 0.4.0 起，软件以 [MIT + NO CLAUDE（MITNC-1.0）](https://github.com/PlutoKeating/lark-bot/blob/main/LICENSE) 许可证发布。你可以使用、修改和分发它，包括用于商业用途，分发时保留版权与许可声明。许可证不授权给 Anthropic 公司及其关联方，也不允许把软件提供给它们。0.2.1 及更早的版本适用 GNU AGPL-3.0。本页与许可证不一致时，以许可证为准。
+HailIt 免费，源码公开。自 0.4.0 起，软件以 [MIT + NO CLAUDE（MITNC-1.0）](https://github.com/PlutoKeating-Causally/Project.HailIt/blob/main/LICENSE) 许可证发布。你可以使用、修改和分发它，包括用于商业用途，分发时保留版权与许可声明。许可证不授权给 Anthropic 公司及其关联方，也不允许把软件提供给它们。0.2.1 及更早的版本适用 GNU AGPL-3.0。本页与许可证不一致时，以许可证为准。
 
 我们按各自的许可证使用第三方组件和字体。第三方商标和名称归各自的所有者所有。
 

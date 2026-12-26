@@ -21,7 +21,7 @@ describe('buildReleaseNotes', () => {
     expect(body).toContain('### Other');
     expect(body).toContain('- an ungrouped commit');
     expect(body).toContain(
-      'https://github.com/PlutoKeating/lark-bot/compare/v0.10.0...v0.10.1',
+      'https://github.com/PlutoKeating-Causally/Project.HailIt/compare/v0.10.0...v0.10.1',
     );
   });
 

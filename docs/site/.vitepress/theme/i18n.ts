@@ -2,8 +2,8 @@ import { useData } from 'vitepress';
 import { computed, type ComputedRef } from 'vue';
 import { version } from '../../../../package.json';
 
-export const REPO = 'https://github.com/PlutoKeating/lark-bot';
-export const INSTALL = 'npx -y https://github.com/PlutoKeating/lark-bot/releases/latest/download/hailit.tgz setup';
+export const REPO = 'https://github.com/PlutoKeating-Causally/Project.HailIt';
+export const INSTALL = 'npx -y https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest/download/hailit.tgz setup';
 export const CONTACT = 'support@causally.xyz';
 /** The current release: the site is published after its installers are in place. */
 export const VERSION = version;

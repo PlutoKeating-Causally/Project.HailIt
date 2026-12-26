@@ -125,10 +125,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/PlutoKeating/lark-bot.git"
+    "url": "git+https://github.com/PlutoKeating-Causally/Project.HailIt.git"
   },
   "bugs": {
-    "url": "https://github.com/PlutoKeating/lark-bot/issues"
+    "url": "https://github.com/PlutoKeating-Causally/Project.HailIt/issues"
   },
   "homepage": "https://hailit.causally.xyz"
 }

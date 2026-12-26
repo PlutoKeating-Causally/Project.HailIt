@@ -22,7 +22,7 @@ By default, the agent decides what needs your confirmation from the settings you
 
 ## 3. License and intellectual property
 
-HailIt is free and its source is public. From version 0.4.0 on, the software is released under the [MIT + NO CLAUDE license (MITNC-1.0)](https://github.com/PlutoKeating/lark-bot/blob/main/LICENSE). You may use, modify and distribute it, also commercially, as long as you keep the copyright and license notice. The license grants nothing to Anthropic, PBC and its affiliates, and does not allow you to provide the software to them. Versions up to 0.2.1 remain under the GNU AGPL-3.0. If this page and the license differ, the license prevails.
+HailIt is free and its source is public. From version 0.4.0 on, the software is released under the [MIT + NO CLAUDE license (MITNC-1.0)](https://github.com/PlutoKeating-Causally/Project.HailIt/blob/main/LICENSE). You may use, modify and distribute it, also commercially, as long as you keep the copyright and license notice. The license grants nothing to Anthropic, PBC and its affiliates, and does not allow you to provide the software to them. Versions up to 0.2.1 remain under the GNU AGPL-3.0. If this page and the license differ, the license prevails.
 
 Third-party components and fonts are used under their respective licenses. Third-party trademarks and names belong to their owners.
 

@@ -30,7 +30,7 @@ HailIt 让飞书 / Lark 里的人指挥你电脑上的 coding agent。能用机�
 
 ## 分发
 
-npm 包是 `hailit`，旧名 `lark-bot` 只负责转到它，唯一的仓库是 <https://github.com/PlutoKeating/lark-bot>。安装包只在这个仓库的 Releases 里。每个附件带 `.sha256` 校验文件。
+npm 包是 `hailit`，旧名 `lark-bot` 只负责转到它，唯一的仓库是 <https://github.com/PlutoKeating-Causally/Project.HailIt>。安装包只在这个仓库的 Releases 里。每个附件带 `.sha256` 校验文件。
 
 ## 报告漏洞 · Reporting
 

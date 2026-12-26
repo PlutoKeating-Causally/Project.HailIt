@@ -2,7 +2,7 @@ Package: hailit
 Version: @VERSION@
 Architecture: @ARCH@
 Maintainer: Causally Inc. <PlutoKeating@users.noreply.github.com>
-Homepage: https://github.com/PlutoKeating/lark-bot
+Homepage: https://github.com/PlutoKeating-Causally/Project.HailIt
 Section: utils
 Priority: optional
 Depends: libc6, libstdc++6

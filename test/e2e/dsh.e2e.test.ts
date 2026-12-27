@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { realpathSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -141,15 +141,15 @@ describe.runIf(process.env.LARK_BOT_E2E === '1')('DeepSeek Harness adapter', () 
 
   it('starts from the package as it is published', async () => {
     await adapter.dispose();
-    const { stdout } = await promisify(execFile)('npm', ['pack', '--json', '--offline', '--ignore-scripts', '--pack-destination', root]);
-    const [{ filename }] = JSON.parse(stdout) as [{ filename: string }];
-    await promisify(execFile)('tar', ['-xzf', join(root, filename), '-C', root]);
-    const { ownPackageInfo } = await import('../../src/platform/own-package.js');
-    const installed = { ...ownPackageInfo(), root: join(root, 'package') };
-    vi.resetModules();
-    vi.doMock('../../src/platform/own-package.js', () => ({ PACKAGE_NAME: 'hailit', ownPackageInfo: () => installed }));
-    adapter = create((await import('../../src/adapters/dsh/index.js')).dsh);
+    const { stdout } = await promisify(execFile)('npm', ['pack', '--silent', '--offline', '--ignore-scripts', '--pack-destination', root]);
+    // Older versions of npm build first and print that as well.
+    await promisify(execFile)('tar', ['-xzf', join(root, stdout.trim().split('\n').at(-1)!), '-C', root]);
+    // The program finds its package from where it lies.
+    const installed = join(root, 'package');
+    const program = join(installed, 'dist', 'dsh.js');
+    await copyFile('node_modules/.cache/hailit-adapters/dsh.js', program);
+    adapter = create((await import(program) as { dsh: typeof dsh }).dsh);
     expect(textOf(await collect(adapter.run(options('hello'))))).toBe('tok0 tok1 tok2 ');
-    expect(realpathSync(dshFile('profiles', 'lark-bot-sdk', 'node_modules', 'hailit'))).toBe(realpathSync(installed.root));
+    expect(realpathSync(dshFile('profiles', 'lark-bot-sdk', 'node_modules', 'hailit'))).toBe(realpathSync(installed));
   }, 60_000);
 });

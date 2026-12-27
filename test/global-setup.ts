@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,6 +8,7 @@ import { join } from 'node:path';
  * and the service manager of the user cannot be reached: a test that forgot to inject something changes nothing here.
  */
 export default async function setup(): Promise<() => Promise<void>> {
+  if (process.env.LARK_BOT_E2E === '1') execFileSync('node_modules/.bin/tsup', { stdio: 'ignore', shell: process.platform === 'win32', env: { ...process.env, HAILIT_BUILD: 'adapters' } });
   const root = await mkdtemp(join(tmpdir(), 'lark-bot-test-'));
   process.env.TMPDIR = root;
   process.env.HOME = join(root, 'user');

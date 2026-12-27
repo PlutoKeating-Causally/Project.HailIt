@@ -9,7 +9,8 @@ import { resolveAppPaths, type AppPaths } from '../../src/config/app-paths.js';
 import { appCli, installedVersion } from '../../src/upgrade/app-install.js';
 import { startFakeModel, type FakeModel } from '../fixtures/fake-model.js';
 import { useOpenCodeHome } from '../fixtures/opencode-home.js';
-import { runtimeHome, type FeishuEntry } from '../fixtures/runtime-home.js';
+import type { FeishuEntry } from '../fixtures/feishu.js';
+import { runtimeHome } from '../fixtures/runtime-home.js';
 
 const run = promisify(execFile);
 /** Processes are found by this name, so it must not be one that a real bot of this computer has. */
@@ -30,20 +31,20 @@ describe.runIf(process.env.LARK_BOT_E2E === '1' && process.platform === 'linux')
   const json = async <T>(...file: string[]): Promise<T> => JSON.parse(await readFile(join(...file), 'utf8')) as T;
   const until = <T>(check: () => Promise<T>, timeout = 30_000): Promise<T> => vi.waitFor(check, { timeout, interval: 100 });
   /** Processes that hold the Feishu connection right now. */
-  const connected = async (): Promise<string[]> => {
+  const connected = (): string[] => {
     const open = new Map<number, string>();
-    for (const { pid, source, event } of await computer.feishu()) {
+    for (const { pid, source, event } of computer.feishu.log) {
       if (event === 'connect') open.set(pid, source);
       if (event === 'disconnect') open.delete(pid);
     }
     return [...open].filter(([pid]) => alive(pid)).map(([, source]) => source);
   };
   const enginePid = async (): Promise<number> => (await json<{ pid: number }>(paths.profilePath(profile, 'guardian', 'heartbeat.json'))).pid;
-  const appears = (text: string, since: number, timeout?: number): Promise<FeishuEntry> => until(async () => {
-    const entries = (await computer.feishu()).slice(since);
+  const appears = (text: string, since: number, timeout?: number): Promise<FeishuEntry> => until(() => {
+    const entries = computer.feishu.log.slice(since);
     const found = entries.find(({ content }) => JSON.stringify(content ?? '').includes(text));
     if (!found) throw new Error(`"${text}" is not in the chat:\n${JSON.stringify(entries).slice(-2_000)}`);
-    return found;
+    return Promise.resolve(found);
   }, timeout).catch(async (error: Error) => {
     const log = await readFile(join(root, 'guardian.log'), 'utf8').catch(() => '');
     throw new Error(`${error.message}\n${log.slice(-6_000)}`);
@@ -51,15 +52,15 @@ describe.runIf(process.env.LARK_BOT_E2E === '1' && process.platform === 'linux')
   const guardianMode = async (): Promise<string> => (await json<{ mode: string }>(paths.root, 'guardian.json')).mode;
   /** Ask for the update in the chat and confirm it on the card. */
   const update = async (): Promise<number> => {
-    const since = (await computer.feishu()).length;
-    await computer.say('/upgrade');
+    const since = computer.feishu.log.length;
+    computer.feishu.say('/upgrade');
     const { content } = await appears('"decision":"confirm"', since);
     let confirm: unknown;
     JSON.parse(JSON.stringify(content), (_key, node: unknown) => {
       if (node && typeof node === 'object' && (node as { decision?: unknown }).decision === 'confirm') confirm = node;
       return node;
     });
-    await computer.press(confirm);
+    computer.feishu.press(confirm);
     return since;
   };
 
@@ -72,6 +73,7 @@ describe.runIf(process.env.LARK_BOT_E2E === '1' && process.platform === 'linux')
     env = {
       ...process.env,
       PATH: computer.path,
+      ...computer.feishu.env,
       LARK_BOT_HOME: paths.root,
       LARK_BOT_UPGRADE_REGISTRY: computer.registry.url,
       LARK_BOT_HEARTBEAT_MS: '200',
@@ -82,7 +84,7 @@ describe.runIf(process.env.LARK_BOT_E2E === '1' && process.platform === 'linux')
     await computer.registry.publish('0.4.1');
     await run(process.execPath, [
       join(import.meta.dirname, '..', '..', 'dist', 'cli.js'), 'setup',
-      '--profile', profile, '--app-id', 'cli_test', '--app-secret', 'secret', '--tenant', 'feishu', '--agent', 'opencode',
+      '--profile', profile, '--app-id', 'cli_a1b2c3d4e5f60718', '--app-secret', 'secret', '--tenant', 'feishu', '--agent', 'opencode',
     ], { env: { ...env, LARK_BOT_SETUP_PACKAGE: 'hailit@0.4.1' } });
   }, 120_000);
 
@@ -90,6 +92,7 @@ describe.runIf(process.env.LARK_BOT_E2E === '1' && process.platform === 'linux')
     guardian?.kill();
     await cli('service', 'uninstall', '--profile', profile).catch(() => undefined);
     computer.registry.close();
+    computer.feishu.close();
     await model.close();
     vi.unstubAllEnvs();
     await rm(root, { recursive: true, force: true, maxRetries: 5 });
@@ -98,10 +101,10 @@ describe.runIf(process.env.LARK_BOT_E2E === '1' && process.platform === 'linux')
   it('runs in the background without systemd and comes back when its process is killed', async () => {
     expect((await cli('service', 'status', '--profile', profile)).stdout).toContain('linux-portable');
     const first = await until(enginePid);
-    expect(await connected()).toEqual(['hailit']);
+    expect(connected()).toEqual(['hailit']);
     process.kill(first, 'SIGKILL');
     await until(async () => expect(await enginePid()).not.toBe(first));
-    await until(async () => expect(await connected()).toEqual(['hailit']));
+    await until(async () => expect(connected()).toEqual(['hailit']));
   }, 60_000);
 
   it('hands Feishu to the guardian while the bot hangs, and takes it back afterwards', async () => {
@@ -111,12 +114,12 @@ describe.runIf(process.env.LARK_BOT_E2E === '1' && process.platform === 'linux')
     await until(async () => expect((await json<{ profileSeenUp: boolean }>(paths.root, 'guardian.json')).profileSeenUp).toBe(true));
     process.kill(pid, 'SIGSTOP');
     await until(async () => expect(await guardianMode()).toBe('takeover'));
-    const since = (await computer.feishu()).length;
-    await computer.say('/safemode status');
+    const since = computer.feishu.log.length;
+    computer.feishu.say('/safemode status');
     expect(await appears('守护已接管', since)).toMatchObject({ source: 'hailit-guardian' });
     process.kill(pid, 'SIGCONT');
     await until(async () => expect(await guardianMode()).toBe('standby'));
-    expect(await connected()).toEqual(['hailit']);
+    expect(connected()).toEqual(['hailit']);
     expect(await enginePid()).toBe(pid);
   }, 60_000);
 
@@ -125,7 +128,7 @@ describe.runIf(process.env.LARK_BOT_E2E === '1' && process.platform === 'linux')
     const since = await update();
     await appears('已更新到 `0.5.0`', since, 90_000);
     expect(installedVersion(paths)).toBe('0.5.0');
-    expect(await connected()).toEqual(['hailit']);
+    expect(connected()).toEqual(['hailit']);
     await until(async () => expect(await json(paths.root, 'upgrade-state.json')).toMatchObject({
       lastUpgrade: { fromVersion: '0.4.1', toVersion: '0.5.0' },
     }));
@@ -146,28 +149,28 @@ describe.runIf(process.env.LARK_BOT_E2E === '1' && process.platform === 'linux')
     await until(async () => expect(await guardianMode()).toBe('takeover'), 120_000);
     expect(installedVersion(paths)).toBe('0.7.0');
 
-    let since = (await computer.feishu()).length;
-    await computer.say('/safemode');
+    let since = computer.feishu.log.length;
+    computer.feishu.say('/safemode');
     await appears('安全模式已就绪', since, 60_000);
-    since = (await computer.feishu()).length;
-    await computer.say('why does the bot not start?');
+    since = computer.feishu.log.length;
+    computer.feishu.say('why does the bot not start?');
     expect(await appears('tok0 tok1 tok2', since, 60_000)).toMatchObject({ source: 'hailit-guardian' });
 
     await cli('upgrade', '--profile', profile, '--rollback', '--yes', '--restart');
     expect(installedVersion(paths)).toBe('0.5.0');
     await until(async () => expect(await guardianMode()).toBe('standby'));
-    await until(async () => expect(await connected()).toEqual(['hailit']));
+    await until(async () => expect(connected()).toEqual(['hailit']));
   }, 300_000);
 
   it('stays down when it was stopped on purpose', async () => {
     await cli('service', 'stop', '--profile', profile);
     await until(async () => expect(await guardianMode()).toBe('takeover'));
-    const since = (await computer.feishu()).length;
-    await computer.say('/safemode exit');
+    const since = computer.feishu.log.length;
+    computer.feishu.say('/safemode exit');
     await appears('当前不在安全模式', since);
-    expect(await connected()).toEqual(['hailit-guardian']);
+    expect(connected()).toEqual(['hailit-guardian']);
     await cli('service', 'start', '--profile', profile);
-    await until(async () => expect(await connected()).toEqual(['hailit']));
+    await until(async () => expect(connected()).toEqual(['hailit']));
   }, 60_000);
 });
 

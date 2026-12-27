@@ -1,21 +1,37 @@
 import { defineConfig, type Options } from 'tsup';
+import { notices, placeWindowsHelper, slim } from './scripts/bundle.mjs';
 
 const shared: Options = {
   format: ['esm'],
-  target: 'node24',
+  target: 'node22',
   platform: 'node',
   splitting: false,
-  sourcemap: true,
+  sourcemap: false,
   clean: false,
   loader: { '.svg': 'text' },
 };
 
-export default defineConfig([
+/** Holds everything it depends on. */
+const complete: Options = {
+  ...shared,
+  noExternal: [/./u],
+  minify: true,
+  // Packages in the old format ask for the modules of Node this way.
+  banner: { js: "import { createRequire as hailitRequire } from 'node:module'; const require = hailitRequire(import.meta.url);" },
+};
+
+export default defineConfig(process.env.HAILIT_BUILD === 'adapters' ? {
+  ...complete,
+  // The adapters as they are in the program, for the tests with real agents.
+  entry: { acp: 'src/adapters/acp/index.ts', dsh: 'src/adapters/dsh/index.ts', opencode: 'src/adapters/opencode/index.ts' },
+  outDir: 'node_modules/.cache/hailit-adapters',
+  esbuildPlugins: [slim],
+} : [
   {
-    ...shared,
+    ...complete,
     entry: { cli: 'src/cli.ts' },
-    // The SDK client is small, but its package depends on the whole of dsh; nobody has to install that for another agent.
-    noExternal: [/^@deepseek-ai\//u],
+    esbuildPlugins: [slim, notices],
+    onSuccess: () => { placeWindowsHelper('dist'); return Promise.resolve(); },
   },
   {
     ...shared,

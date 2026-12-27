@@ -14,6 +14,7 @@ import { xmlEscape } from './macos-launchd.js';
 import { ServiceManager } from './manager.js';
 import type { CommandRunner } from './types.js';
 import { beforeLoginScript, psQuote } from './windows-task.js';
+import { currentNode, serviceNode } from '../platform/node.js';
 
 /**
  * Whether the bots come up when the computer starts, before anyone signs in. Linux needs nothing but the user's own
@@ -84,7 +85,7 @@ class LaunchDaemon implements BeforeLogin {
     const { username, homedir } = userInfo();
     await placeServiceEntry(this.paths);
     const draft = join(tmpdir(), `${LAUNCH_DAEMON_LABEL}.${process.pid}.plist`);
-    await writeFileAtomic(draft, buildLaunchDaemon(this.paths, username, homedir, process.execPath));
+    await writeFileAtomic(draft, buildLaunchDaemon(this.paths, username, homedir, serviceNode()));
     try {
       // Not loaded now: the user is signed in, so it has nothing to do until the next start.
       await this.asAdministrator(`/usr/bin/install -o root -g wheel -m 644 '${draft}' '${LAUNCH_DAEMON}'`);
@@ -157,7 +158,7 @@ export interface HoldDeps {
 /** What the daemon of macOS runs: every bot that should be up, until its user signs in. */
 export async function holdUntilLogin(paths: AppPaths = resolveAppPaths(), deps: HoldDeps = {}): Promise<void> {
   const signedIn = deps.signedIn ?? (() => consoleOwner() === process.getuid!());
-  const start = deps.start ?? ((profile) => spawn(process.execPath, serviceCliArgs({
+  const start = deps.start ?? ((profile) => spawn(currentNode(), serviceCliArgs({
     cliJsPath: appCli(paths), profile, envFile: paths.serviceEnvFile(profile),
   }), { stdio: 'inherit' }));
   const wanted: string[] = [];

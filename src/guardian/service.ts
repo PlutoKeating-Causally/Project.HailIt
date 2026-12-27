@@ -53,6 +53,7 @@ import {
   type DetachedSpawn,
   type ProfileProcess,
 } from './process.js';
+import { currentNode } from '../platform/node.js';
 import {
   guardianStatePath,
   loadGuardianState,
@@ -552,7 +553,7 @@ export class GuardianService {
         serviceInstalled: managed.installed,
       };
     }
-    const spawned: DetachedSpawn = (this.options.spawnDetachedFn ?? spawnDetached)(process.execPath, [this.options.cliEntry, 'start', '--profile', this.state.profile]);
+    const spawned: DetachedSpawn = (this.options.spawnDetachedFn ?? spawnDetached)(currentNode(), [this.options.cliEntry, 'start', '--profile', this.state.profile]);
     return {
       started: spawned.pid !== undefined,
       pid: spawned.pid,

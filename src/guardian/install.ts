@@ -9,6 +9,7 @@ import { resolveAppPaths, type AppPaths } from '../config/app-paths.js';
 import type { RuntimeEnv } from '../config/env.js';
 import { captureOutput } from '../platform/capture-output.js';
 import { ownPackageInfo } from '../platform/own-package.js';
+import { serviceNode } from '../platform/node.js';
 import { appCli } from '../upgrade/app-install.js';
 import { placeServiceEntry } from '../upgrade/service-entry.js';
 import { GUARDIAN_LABEL, GUARDIAN_LAUNCHD_LABEL } from './process.js';
@@ -192,7 +193,7 @@ export async function installGuardian(
   }
 
   const cliEntry = existsSync(appCli(paths)) ? await placeServiceEntry(paths) : resolveGuardianCliEntry(paths);
-  const [envCommand = '', ...node] = nodeLaunchCommand(process.execPath);
+  const [envCommand = '', ...node] = nodeLaunchCommand(serviceNode());
   const command = [envCommand, `LARK_BOT_HOME=${paths.root}`, ...node, cliEntry, 'guardian', 'run'];
   const directory = serviceDirectory(process.platform, root);
   await mkdir(directory, { recursive: true });
@@ -231,7 +232,7 @@ export async function installGuardian(
     }
   } else if (process.platform === 'win32') {
     const cmdPath = guardianServiceFilePath(process.platform, root);
-    await writeFile(cmdPath, windowsStartupCmd(process.execPath, cliEntry, paths.root), 'utf8');
+    await writeFile(cmdPath, windowsStartupCmd(serviceNode(), cliEntry, paths.root), 'utf8');
     messages.push(`Windows 启动项已写入 ${cmdPath}（登录后自动常驻）。`);
   } else {
     const fallbackPath = guardianServiceFilePath(process.platform, root);

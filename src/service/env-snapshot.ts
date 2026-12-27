@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { delimiter } from 'node:path';
 import { writeFileAtomic } from '../platform/atomic-write.js';
 import { sanitizeServicePath } from '../platform/path.js';
+import { serviceNode } from '../platform/node.js';
 import { runCommand } from './command.js';
 import type { CommandRunner } from './types.js';
 
@@ -31,7 +32,7 @@ export function snapshotServiceEnv(
   if (env.PATH) {
     // An update may start from a place with a short PATH; what the service could find before must stay findable.
     const before = (inherited.PATH ?? '').split(delimiter).filter((entry) => existsSync(entry));
-    env.PATH = sanitizeServicePath(process.execPath, [env.PATH, ...before].join(delimiter));
+    env.PATH = sanitizeServicePath(serviceNode(), [env.PATH, ...before].join(delimiter));
   }
   return env;
 }

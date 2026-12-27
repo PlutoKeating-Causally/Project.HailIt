@@ -4,6 +4,7 @@ import { mkdir, open, readFile, rm } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { log } from '../core/logger.js';
 import { writeFileAtomic } from '../platform/atomic-write.js';
+import { currentNode } from '../platform/node.js';
 
 /** Where to say that the bot is back. */
 export interface RestartRoute {
@@ -100,7 +101,7 @@ export async function restartServiceDetached(cliJsPath: string, profile: string,
   try {
     const code = await new Promise<number | null>((resolve, reject) => {
       const child = spawn(
-        process.execPath,
+        currentNode(),
         [cliJsPath, 'service', 'restart', '--profile', profile],
         { detached: process.platform !== 'win32', stdio: ['ignore', log.fd, log.fd], windowsHide: true },
       );

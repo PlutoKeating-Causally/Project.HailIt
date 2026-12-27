@@ -32,6 +32,7 @@ import {
 } from '../guardian/process.js';
 import { fromInstaller } from '../platform/bundle.js';
 import { ownPackageInfo } from '../platform/own-package.js';
+import { serviceNode } from '../platform/node.js';
 
 /** Longer than any lifecycle operation takes. */
 const LIFECYCLE_LOCK_MS = 5 * 60_000;
@@ -207,7 +208,7 @@ export class ServiceManager {
       serviceName: serviceNameFor(this.profile),
       label: launchdLabelFor(this.profile),
       profile: this.profile,
-      nodePath: process.execPath,
+      nodePath: serviceNode(),
       cliJsPath: serviceEntry(this.paths),
       envFile,
       logFile: this.paths.serviceLogFile(this.profile),

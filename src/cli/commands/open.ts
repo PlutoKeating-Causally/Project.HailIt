@@ -8,6 +8,7 @@ import { openBrowser } from '../../platform/open-browser.js';
 import { ownPackageInfo } from '../../platform/own-package.js';
 import { appCli, installedVersion } from '../../upgrade/app-install.js';
 import { compareVersions } from '../../upgrade/versions.js';
+import { currentNode } from '../../platform/node.js';
 
 /** The page where everything about this computer is set up, for people who do not use a terminal. */
 export async function runOpen({ browser = true }: { browser?: boolean } = {}): Promise<void> {
@@ -15,7 +16,7 @@ export async function runOpen({ browser = true }: { browser?: boolean } = {}): P
   const installed = installedVersion(paths);
   // The bots update themselves; an installer from some time ago then opens the page of the version they run.
   if (installed !== undefined && compareVersions(installed, ownPackageInfo().version) > 0) {
-    const child = spawn(process.execPath, [appCli(paths), 'open', ...(browser ? [] : ['--no-browser'])], {
+    const child = spawn(currentNode(), [appCli(paths), 'open', ...(browser ? [] : ['--no-browser'])], {
       stdio: 'inherit', windowsHide: true, env: { ...process.env, ...(fromInstaller(process.env) && { [INSTALLER_ENV]: '1' }) },
     });
     process.exitCode = await new Promise<number>((resolve) => { child.once('close', (code) => { resolve(code ?? 1); }); });

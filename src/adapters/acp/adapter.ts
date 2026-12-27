@@ -18,6 +18,7 @@ import type {
 } from '../types.js';
 import { installConnector, type Connector } from './connector.js';
 import { AskedForm } from './questions.js';
+import { currentNode } from '../../platform/node.js';
 
 // Without this the runtime starts Claude Code without the settings of the user, permissions included.
 process.env.ACPX_CLAUDE_INCLUDE_USER_SETTINGS = '1';
@@ -373,7 +374,7 @@ export class AcpAdapter implements AgentAdapter {
   private async launch(): Promise<{ argv: string[]; env: Record<string, string> }> {
     await mkdir(this.options.stateDir, { recursive: true });
     const entry = await installConnector(this.agent.connector, this.options.stateDir);
-    return { argv: [process.execPath, entry], env: { ...agentEnvironment(), [this.agent.commandVariable]: this.command } };
+    return { argv: [currentNode(), entry], env: { ...agentEnvironment(), [this.agent.commandVariable]: this.command } };
   }
 
   private open(shared: boolean): Promise<AcpRuntime> {

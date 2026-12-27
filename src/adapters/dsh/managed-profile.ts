@@ -5,6 +5,7 @@ import { discoverDshBin, resolveDshHome } from './config/dsh-runtime.js';
 import { DshSettingsStore, stringifyModelRows } from './config/dsh-settings-store.js';
 import type { UserPlugin } from './config/dsh-user-plugins.js';
 import { writeFileAtomic } from '../../platform/atomic-write.js';
+import { currentNode } from '../../platform/node.js';
 import { PACKAGE_NAME, type OwnPackageInfo } from '../../platform/own-package.js';
 
 /**
@@ -152,6 +153,6 @@ export function resolveManagedLaunch(options: {
   }
   const bin = options.bin ?? discoverDshBin(options.home, options.env);
   return bin
-    ? { command: process.execPath, args: [bin, '--profile', profile], profile }
+    ? { command: currentNode(), args: [bin, '--profile', profile], profile }
     : { command: 'dsh', args: ['--profile', profile], profile };
 }

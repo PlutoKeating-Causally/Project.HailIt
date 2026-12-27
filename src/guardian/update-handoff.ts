@@ -6,6 +6,7 @@ import { writeFileAtomic } from '../platform/atomic-write.js';
 import { resolveAppPaths, type AppPaths } from '../config/app-paths.js';
 import { log } from '../core/logger.js';
 import { captureOutput } from '../platform/capture-output.js';
+import { currentNode } from '../platform/node.js';
 import { ownPackageInfo } from '../platform/own-package.js';
 import {
   appCli,
@@ -104,7 +105,7 @@ async function defaultLaunch(request: GuardianUpdateWorkerRequest): Promise<void
   // The chat gets a short reason; what npm and the new version really said is here.
   const output = await open(join(dirname(request.stateFile), 'update.log'), 'w', 0o600);
   await new Promise<void>((resolve, reject) => {
-    const child = spawn(process.execPath, [
+    const child = spawn(currentNode(), [
       cliPath,
       'guardian-update-worker',
       '--state-file', request.stateFile,
@@ -160,7 +161,7 @@ export async function runGuardianUpdateWorker(
     }
     // The new version knows itself what else belongs to it: the guardian, the checks and the restart.
     const finished = await (options.run ?? captureOutput)(
-      process.execPath,
+      currentNode(),
       [appCli(paths), 'upgrade', '--profile', state.profile, '--yes', '--restart', '--package', spec],
       FINISH_TIMEOUT_MS,
     );

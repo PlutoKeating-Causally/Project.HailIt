@@ -13,6 +13,7 @@ import {
 } from '../../service/portable.js';
 import { writeFileAtomic } from '../../platform/atomic-write.js';
 import { nodeLaunchCommand } from '../../platform/path.js';
+import { serviceNode } from '../../platform/node.js';
 
 const BASE_BACKOFF_MS = 5_000;
 const MAX_BACKOFF_MS = 30_000;
@@ -100,7 +101,7 @@ export async function runSupervise(
   process.once('SIGTERM', stop);
   process.once('SIGINT', stop);
 
-  const [command = '', ...nodeArgs] = nodeLaunchCommand(process.execPath, childEnv.PATH);
+  const [command = '', ...nodeArgs] = nodeLaunchCommand(serviceNode(), childEnv.PATH);
   let restarts = 0;
   try {
     while (!stopping) {

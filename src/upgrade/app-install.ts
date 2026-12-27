@@ -6,6 +6,7 @@ import { bundledApp } from '../platform/bundle.js';
 import { captureOutput } from '../platform/capture-output.js';
 import { withFileLock } from '../platform/file-lock.js';
 import { FIRST_VERSION, FORMER_PACKAGE_NAME, ownPackageInfo, PACKAGE_NAME, readManifest } from '../platform/own-package.js';
+import { currentNode } from '../platform/node.js';
 import { npmCommand, npmRoutes } from './npm.js';
 import { compareVersions } from './versions.js';
 
@@ -107,7 +108,7 @@ async function install(paths: AppPaths, spec: string, deps: InstallDeps): Promis
     if (failure.code === 'filesystem-access') await rm(cache, { recursive: true, force: true });
     throw failure;
   }
-  const started = await run(process.execPath, [join(packageDir(next), 'dist', 'cli.js'), '--version'], 30_000);
+  const started = await run(currentNode(), [join(packageDir(next), 'dist', 'cli.js'), '--version'], 30_000);
   if (started.code !== 0) {
     throw new InstallError('failed', `the new version does not start: ${started.stderr.trim().slice(-300)}`);
   }

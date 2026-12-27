@@ -2,12 +2,13 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { captureOutput } from '../platform/capture-output.js';
+import { currentNode } from '../platform/node.js';
 import { fetchNpmLatestVersionOnce, OFFICIAL_REGISTRY, parseVersion, registryOverride } from './versions.js';
 
 /** Node refuses to spawn npm's `.cmd` shim, so on Windows run the script behind it. */
 export function npmCommand(
   platform: NodeJS.Platform = process.platform,
-  nodeBin: string = process.execPath,
+  nodeBin: string = currentNode(),
 ): { command: string; prefix: string[] } {
   if (platform === 'win32') return { command: nodeBin, prefix: [join(dirname(nodeBin), 'node_modules', 'npm', 'bin', 'npm-cli.js')] };
   // The one that came with this Node, which need not be on the PATH.

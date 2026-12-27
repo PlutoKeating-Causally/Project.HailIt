@@ -10,7 +10,7 @@
 
 ## 命令
 
-- 安装：`pnpm install --frozen-lockfile`（pnpm 10.33.0，Node `^24.22.3 || >=26.13.1`）；用户侧是 `npx hailit@latest setup`
+- 安装：`pnpm install --frozen-lockfile`（pnpm 10.33.0，Node 22.13 以上）；用户侧是 `npx hailit@latest setup`
 - 验证：`pnpm typecheck && pnpm test && pnpm build`（CI 同款）；全量 `pnpm ci:local`
 - 真实 agent 测试：`LARK_BOT_E2E=1 pnpm vitest run test/contract test/e2e`，需要本机装有 `opencode`、`dsh`、`claude` 与 `codex`，用假模型，不联网；其中 `runtime.e2e` 用真实进程跑 `dist/`，先 `pnpm build`
 - 本地运行：`pnpm dev`（tsup watch）；`LARK_BOT_HOME=<临时目录> node bin/hailit.mjs start`
@@ -25,8 +25,8 @@
 | `src/` | 源码，分工见 `docs/ARCHITECTURE.md` | 长期 |
 | `test/` | vitest 测试与 fixtures，目录与 `src/` 对应 | 长期 |
 | `docs/` | 架构、接口、手册、快速开始；`docs/design/` 是设计决定；`docs/site/` 是官网（VitePress，Cloudflare Pages 直连本仓库，`main` 更新后自动构建发布） | 长期 |
-| `scripts/` | 发布说明、校验文件与安装包构建（`package.mjs`） | 长期 |
-| `packaging/` | 三个系统安装包的模板 | 长期 |
+| `scripts/` | 发布说明、校验文件、依赖打包（`bundle.mjs`）与安装包构建（`package.mjs`） | 长期 |
+| `packaging/` | 三个系统的安装包：模板、启动器，以及要下载的 Node 的版本与校验值（`node.json`） | 长期 |
 | `assets/` | 图标 | 长期 |
 | `reference/` | 同类项目的只读克隆，已忽略 | 可随时重克隆 |
 | `dist/` | `pnpm build` 产物，已忽略 | 不手改 |

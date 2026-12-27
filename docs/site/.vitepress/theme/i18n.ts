@@ -77,10 +77,10 @@ const zh = {
       ['消息和代码会经过你们的服务器吗？', '不会。消息经飞书或 Lark 送达，代码留在你的电脑上，模型用你自己的，也不用注册账号。只有你亲手接上 JellIt 时，交来的事会经我们的中转传一段密文，我们看不到内容。'],
       ['什么时候会来问我？', '该问什么，由你在 agent 里的设置决定。它要问的会变成一张卡片，点一下就行；也可以改成自动允许。'],
       ['需要服务器或公网地址吗？', '不需要。你的电脑主动连接飞书或 Lark，不用域名，也不用内网穿透。电脑要开着、连着网。'],
-      ['能在哪些系统上用？', 'Windows 10 和 11、macOS（Apple 芯片与 Intel 芯片）、Debian 与 Ubuntu 有安装包；装了 Node.js 24 的电脑也可以用一条命令安装。'],
+      ['能在哪些系统上用？', 'Windows 10 和 11、macOS（Apple 芯片与 Intel 芯片）、Debian 与 Ubuntu 有安装包；装了 Node.js 22.13 以上版本的电脑也可以用一条命令安装。'],
     ],
   },
-  start: { eyebrow: '开始用', title: ['打开，扫码，', '就能用'], text: '安装包自带所需的一切，不用碰终端。', extra: '或者用一条命令安装' },
+  start: { eyebrow: '开始用', title: ['打开，扫码，', '就能用'], text: '安装包只有几 MB，不用碰终端。', extra: '或者用一条命令安装' },
   download: {
     title: '下载',
     lead: '选你电脑的系统，打开安装包，用飞书或 Lark 扫码。',
@@ -92,7 +92,7 @@ const zh = {
       { os: 'macos', name: 'macOS', needs: '装好后从「应用程序」打开', files: [['arm64.pkg', 'Apple 芯片'], ['x64.pkg', 'Intel 芯片']] },
       { os: 'linux', name: 'Linux', needs: 'Debian 与 Ubuntu · 装好后从应用列表打开', files: [['amd64.deb', 'x64 deb'], ['arm64.deb', 'ARM64 deb']] },
     ],
-    command: { title: '用一条命令安装', text: '三个系统都能用，需要 Node.js 24.22.3 以上的 24 版，或 26.13.1 以上的版本。终端里会显示二维码，扫码之后同上。' },
+    command: { title: '用一条命令安装', text: '三个系统都能用，需要 Node.js 22.13 或更高版本。终端里会显示二维码，扫码之后同上。' },
     steps: {
       title: '装好以后',
       items: [
@@ -188,10 +188,10 @@ const en: typeof zh = {
       ['Do my messages and code pass through your servers?', 'No. Messages travel through Feishu or Lark, your code stays on your computer, the model is your own, and there is no account to create. Only when you connect JellIt yourself do the tasks it hands over pass through our relay, encrypted so that we cannot read them.'],
       ['When does it ask me?', 'The settings in your agent decide what needs asking. Each question becomes a card you answer with one tap. You can also have it allow everything automatically.'],
       ['Do I need a server or a public address?', 'No. Your computer connects out to Feishu or Lark, with no domain and no tunnel. It does need to be on and online.'],
-      ['Which systems does it run on?', 'There are installers for Windows 10 and 11, macOS (Apple and Intel chips), and Debian and Ubuntu. Any of these computers with Node.js 24 can also install it with a single command.'],
+      ['Which systems does it run on?', 'There are installers for Windows 10 and 11, macOS (Apple and Intel chips), and Debian and Ubuntu. Any of these computers with Node.js 22.13 or later can also install it with a single command.'],
     ],
   },
-  start: { eyebrow: 'Get started', title: ['Open it, scan,', 'done'], text: 'The installer brings everything it needs, no terminal involved.', extra: 'Or install with one command' },
+  start: { eyebrow: 'Get started', title: ['Open it, scan,', 'done'], text: 'The installer is only a few MB, no terminal involved.', extra: 'Or install with one command' },
   download: {
     title: 'Download',
     lead: 'Pick your system, open the installer, and scan with Feishu or Lark.',
@@ -203,7 +203,7 @@ const en: typeof zh = {
       { os: 'macos', name: 'macOS', needs: 'Open it from Applications once installed', files: [['arm64.pkg', 'Apple chip'], ['x64.pkg', 'Intel chip']] },
       { os: 'linux', name: 'Linux', needs: 'Debian and Ubuntu · open it from your app list', files: [['amd64.deb', 'x64 deb'], ['arm64.deb', 'ARM64 deb']] },
     ],
-    command: { title: 'Install with one command', text: 'Works on all three systems. Needs Node.js 24 from 24.22.3 on, or 26.13.1 and later. The terminal shows a QR code; scan it and continue as below.' },
+    command: { title: 'Install with one command', text: 'Works on all three systems. Needs Node.js 22.13 or later. The terminal shows a QR code; scan it and continue as below.' },
     steps: {
       title: 'Once it is installed',
       items: [

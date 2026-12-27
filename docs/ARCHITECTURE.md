@@ -34,7 +34,8 @@
 | `src/desktop/` | 本机网页：扫码、停下、导出、离开。只听 `127.0.0.1`，凭一次性邀请进入，没人看就退出 |
 | `src/transfer/` | 全部带走：把数据目录里属于人的部分存成一个文件，再放回去 |
 | `src/jellit/` | 接 JellIt 的活：配对、加密、长轮询中转、点头与回报 |
-| `scripts/package.mjs`、`packaging/` | 三个系统的安装包，自带 Node |
+| `scripts/bundle.mjs` | 把全部依赖打进 `dist/`，只留用到的飞书接口，并生成 `THIRD_PARTY_NOTICES.md` |
+| `scripts/package.mjs`、`packaging/` | 三个系统的安装包：程序加一个启动器，启动器找电脑上的 Node，没有就下载 |
 | `src/onboard/` | 扫码建应用、补权限、同步 `/` 面板 |
 
 ## 一条消息的经过
@@ -57,6 +58,7 @@
 
 ## 服务
 
+- 安装包的启动器放在原本放 Node 的位置（`packaging/posix/node`、`packaging/windows/launcher.c`），每次启动时找一个能用的 Node，找不到就下载。它用 `HAILIT_NODE` 告诉程序自己在哪，后台服务写的是这个路径（`src/platform/node.ts`）。用 npm 安装时没有启动器，服务直接用当前的 Node。
 - 后台服务从固定的入口 `~/.lark-bot/lark-bot/dist/cli.js` 启动 `~/.lark-bot/app` 里装好的那份；退回改名前的 lark-bot 版本，或更新换目录时断电，它都能找到能用的一份。路径用旧名，0.2 的守护才认得出机器人。从 lark-bot 升级上来的服务仍指向旧路径，那里留有一个转发入口，所以服务名、数据目录和环境变量都不用改。有 systemd 用户服务、launchd 或计划任务时，由它们负责崩溃重启与开机自启。
 - 没有 systemd 用户服务的 Linux（容器、WSL、OpenRC 等）由 `hailit service-supervise` 托管：进程退出后等 5 秒重启，连续失败时逐次加倍，最多等 30 秒；登录桌面时从 `~/.config/autostart` 自启。元数据记住装的是哪一种，之后一直用它。
 - 环境快照 `service/<名>.env` 收下 `LARK_BOT_*`、`PATH`、`HOME`，以及各 agent 用 `AgentDefinition.serviceEnv` 声明的变量。

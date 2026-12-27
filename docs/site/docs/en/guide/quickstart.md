@@ -16,7 +16,7 @@ Your computer connects out to Feishu or Lark, so you need no public address, dom
 
 ## With the installer
 
-Get the one for your system from the [download page](/en/download). It brings everything it needs:
+Get the one for your system from the [download page](/en/download). It is only a few MB. HailIt runs on Node.js: it uses the one on your computer, or downloads one (about 30 MB) the first time you open it.
 
 | System | File | How to open it |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Get the one for your system from the [download page](/en/download). It brings ev
 
 ## In a terminal
 
-You need Node.js `^24.22.3 || >=26.13.1`. Run `node -v` to see your version.
+You need Node.js 22.13 or later. Run `node -v` to see your version.
 
 ```bash
 npx -y https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest/download/hailit.tgz setup

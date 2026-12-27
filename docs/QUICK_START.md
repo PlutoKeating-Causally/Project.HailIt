@@ -9,7 +9,7 @@
 
 ### 用安装包
 
-从[下载页](https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest)取你系统的那一个，它自带运行所需的一切：
+从[下载页](https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest)取你系统的那一个，它只有几 MB。HailIt 靠 Node.js 运行，电脑上有就直接用，没有的话第一次打开时自动下载，约 30 MB：
 
 | 系统 | 文件 | 打开方式 |
 | --- | --- | --- |
@@ -21,7 +21,7 @@
 
 ### 用终端
 
-需要 Node.js `^24.22.3` 或 `>=26.13.1`。
+需要 Node.js 22.13 或更高版本。
 
 ```bash
 npx -y https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest/download/hailit.tgz setup

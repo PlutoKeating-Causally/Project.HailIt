@@ -30,8 +30,8 @@ Send `/agent` to switch per group or thread; the chat history comes along. An ag
 
 You need a Feishu / Lark account and one of the agents above, already answering on your computer.
 
-- **Without a terminal**: get the installer for your system from the [download page](https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest), open it, press “Scan with Feishu” on the page that appears. It brings everything it needs.
-- **In a terminal**: `npx -y https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest/download/hailit.tgz setup`, with Node.js `^24.22.3` or `>=26.13.1`.
+- **Without a terminal**: get the installer for your system from the [download page](https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest), open it, press “Scan with Feishu” on the page that appears. It is only a few MB; if the computer has no Node.js, one is downloaded the first time you open it.
+- **In a terminal**: `npx -y https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest/download/hailit.tgz setup`, with Node.js 22.13 or later.
 
 It then runs in the background and comes back after a crash or a reboot. If you run lark-bot, send `/upgrade` in the chat: it becomes HailIt and keeps your conversations, settings and the old command.
 

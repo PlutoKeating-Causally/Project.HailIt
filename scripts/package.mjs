@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Builds the installer for people without a terminal: node scripts/package.mjs <linux|macos|windows> [x64|arm64]
-// It holds Node and a complete copy of the package, so installing needs nothing else and no network.
+// It holds the package and a launcher that finds Node on the computer or fetches it (packaging/node.json); needs `pnpm build` first.
+// The one for Windows takes makensis and mingw-w64, the one for macOS a Mac.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const NODE_VERSION = 'v24.24.0';
 const [system, arch = process.arch] = process.argv.slice(2);
 if (!['linux', 'macos', 'windows'].includes(system) || !['x64', 'arm64'].includes(arch)) {
   throw new Error('usage: node scripts/package.mjs <linux|macos|windows> [x64|arm64]');
@@ -19,64 +19,35 @@ const out = resolve(process.env.HAILIT_PACKAGE_DIR ?? join(repository, 'release-
 const work = join(out, `.work-${system}-${arch}`);
 const from = (...path) => join(repository, 'packaging', ...path);
 const run = (command, args, options = {}) => execFileSync(command, args, { stdio: ['ignore', 'inherit', 'inherit'], ...options });
-const fill = (file) => readFileSync(file, 'utf8').replaceAll('@VERSION@', version).replaceAll('@NODE@', NODE_VERSION);
 const write = (file, text, mode = 0o644) => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, text); chmodSync(file, mode); };
+
+const { version: nodeVersion, sources, files } = JSON.parse(readFileSync(from('node.json'), 'utf8'));
+const build = { linux: `linux-${arch}.tar.xz`, macos: `darwin-${arch}.tar.xz`, windows: `win-${arch}.zip` }[system];
+const node = { NODE: nodeVersion, FILE: `node-${nodeVersion}-${build}`, SIZE: String(files[build].size), SHA256: files[build].sha256, SOURCES: sources.join(' ') };
+const fill = (file) => Object.entries({ VERSION: version, ...node }).reduce((text, [key, value]) => text.replaceAll(`@${key}@`, value), readFileSync(file, 'utf8'));
 
 rmSync(work, { recursive: true, force: true });
 mkdirSync(work, { recursive: true });
 
-/** Node as its makers publish it, checked against their list of sums. */
-async function placeNode(target) {
-  const platform = { linux: 'linux', macos: 'darwin', windows: 'win' }[system];
-  const file = `node-${NODE_VERSION}-${platform}-${arch}.${system === 'windows' ? 'zip' : 'tar.gz'}`;
-  const cache = join(out, '.node');
-  const archive = join(cache, file);
-  const base = `https://nodejs.org/dist/${NODE_VERSION}`;
-  const get = async (name) => {
-    const response = await fetch(`${base}/${name}`);
-    if (!response.ok) throw new Error(`${name}: ${response.status}`);
-    return Buffer.from(await response.arrayBuffer());
-  };
-  const sums = (await get('SHASUMS256.txt')).toString();
-  const expected = sums.split('\n').find((line) => line.endsWith(`  ${file}`))?.split(' ')[0];
-  mkdirSync(cache, { recursive: true });
-  if (!existsSync(archive)) writeFileSync(archive, await get(file));
-  const actual = createHash('sha256').update(readFileSync(archive)).digest('hex');
-  if (actual !== expected) { rmSync(archive); throw new Error(`${file} is not what nodejs.org published`); }
-  const unpacked = join(work, 'node');
-  mkdirSync(unpacked);
-  if (file.endsWith('.zip')) run('unzip', ['-q', archive, '-d', unpacked]);
-  else run('tar', ['-xzf', archive, '-C', unpacked]);
-  mkdirSync(dirname(target), { recursive: true });
-  renameSync(join(unpacked, readdirSync(unpacked)[0]), target);
-  // npm stays: updates and the connectors of agents need it.
-  for (const extra of ['include', 'share', 'CHANGELOG.md', 'README.md', 'lib/node_modules/corepack', 'node_modules/corepack', 'bin/corepack', 'corepack', 'corepack.cmd']) {
-    rmSync(join(target, extra), { recursive: true, force: true });
-  }
-}
-
-/** The package with everything it needs for that system, in the versions of the lockfile that the tests ran with. */
+/** The package as npm would install it; it has no dependencies. */
 function placeApp(target) {
-  const dependencies = join(work, 'dependencies');
-  mkdirSync(dependencies);
-  for (const file of ['package.json', 'pnpm-lock.yaml', '.npmrc']) cpSync(join(repository, file), join(dependencies, file));
-  const os = { linux: 'linux', macos: 'darwin', windows: 'win32' }[system];
-  run('npx', ['-y', JSON.parse(readFileSync(join(repository, 'package.json'), 'utf8')).packageManager, 'install', '--frozen-lockfile', '--prod', '--ignore-scripts',
-    '--node-linker=hoisted', '--package-import-method=copy', `--os=${os}`, `--cpu=${arch}`, '--libc=glibc'], { cwd: dependencies });
-  mkdirSync(target, { recursive: true });
-  renameSync(join(dependencies, 'node_modules'), join(target, 'node_modules'));
-  for (const own of ['.modules.yaml', '.pnpm-workspace-state-v1.json', '.pnpm', '.bin']) rmSync(join(target, 'node_modules', own), { recursive: true, force: true });
-  run('npm', ['pack', '--ignore-scripts', '--pack-destination', work], { cwd: repository, stdio: ['ignore', 'ignore', 'inherit'] });
+  run('npm', ['pack', '--silent', '--ignore-scripts', '--pack-destination', work], { cwd: repository, stdio: ['ignore', 'ignore', 'inherit'] });
   const app = join(target, 'node_modules/hailit');
-  mkdirSync(app);
+  mkdirSync(app, { recursive: true });
   run('tar', ['-xzf', join(work, `hailit-${version}.tgz`), '-C', app, '--strip-components=1']);
   write(join(target, 'package.json'), '{"private":true}\n');
   write(join(target, 'bundle.json'), `${JSON.stringify({ version })}\n`);
 }
 
-async function linux() {
+/** What services and the launcher start in place of Node. */
+function placeNode(target) {
+  write(join(target, 'bin/node'), fill(from('posix', 'node')), 0o755);
+  symlinkSync('node', join(target, 'bin/npm'));
+}
+
+function linux() {
   const root = join(work, 'root');
-  await placeNode(join(root, 'opt/hailit/node'));
+  placeNode(join(root, 'opt/hailit/node'));
   placeApp(join(root, 'opt/hailit/app'));
   write(join(root, 'opt/hailit/hailit'), fill(from('linux', 'hailit')), 0o755);
   mkdirSync(join(root, 'usr/bin'), { recursive: true });
@@ -94,9 +65,10 @@ async function linux() {
   return file;
 }
 
-async function macos() {
+function macos() {
   const app = join(work, 'root/HailIt.app');
-  await placeNode(join(app, 'Contents/Resources/node'));
+  placeNode(join(app, 'Contents/Resources/node'));
+  cpSync(from('macos', 'window.js'), join(app, 'Contents/Resources/node/window.js'));
   placeApp(join(app, 'Contents/Resources/app'));
   write(join(app, 'Contents/MacOS/HailIt'), fill(from('macos', 'HailIt')), 0o755);
   write(join(app, 'Contents/Info.plist'), fill(from('macos', 'Info.plist')));
@@ -116,7 +88,6 @@ async function macos() {
   // Without these identities the package works on this Mac; elsewhere the system refuses to open it.
   const { HAILIT_APP_IDENTITY: appIdentity, HAILIT_INSTALLER_IDENTITY: installerIdentity, HAILIT_NOTARY_PROFILE: notary } = process.env;
   if (appIdentity) {
-    run('codesign', ['--force', '--timestamp', '--options', 'runtime', '--entitlements', from('macos', 'node.entitlements'), '--sign', appIdentity, join(app, 'Contents/Resources/node/bin/node')]);
     run('codesign', ['--force', '--timestamp', '--options', 'runtime', '--sign', appIdentity, app]);
   }
   const file = join(out, `HailIt-${version}-${arch}.pkg`);
@@ -131,19 +102,37 @@ async function macos() {
   return file;
 }
 
-async function windows() {
+/** Windows on Arm runs the 32-bit program, on every version of Windows. */
+function compile(target, options) {
+  const tools = arch === 'x64' ? 'x86_64-w64-mingw32' : 'i686-w64-mingw32';
+  const comma = `${version.split('-')[0].replaceAll('.', ',')},0`;
+  const wide = (text) => `L"${text}"`;
+  mkdirSync(dirname(target), { recursive: true });
+  run(`${tools}-windres`, ['-I', join(repository, 'assets'), `-DVERSION_COMMA=${comma}`, `-DVERSION_TEXT=\\"${version}\\"`, from('windows', 'launcher.rc'), join(work, 'launcher.o')], { cwd: from('windows') });
+  run(`${tools}-gcc`, [
+    '-Os', '-s', '-Wall', '-Wextra', '-Wno-cast-function-type', '-ffunction-sections', '-fdata-sections', '-Wl,--gc-sections', '-static', ...options,
+    `-DNODE_VERSION=${wide(node.NODE)}`, `-DNODE_FILE=${wide(node.FILE)}`, `-DNODE_FOLDER=${wide(node.FILE.replace(/\.zip$/u, ''))}`,
+    `-DNODE_SIZE=${node.SIZE}`, `-DNODE_SHA256="${node.SHA256}"`, `-DNODE_SOURCES=${sources.map(wide).join(',')}`,
+    from('windows', 'launcher.c'), join(work, 'launcher.o'), '-o', target,
+    ...['bcrypt', 'comctl32', 'ole32', 'shell32', 'shlwapi', 'version', 'winhttp'].map((library) => `-l${library}`),
+  ]);
+}
+
+function windows() {
   const root = join(work, 'root');
-  await placeNode(join(root, `node-${NODE_VERSION}`));
   placeApp(join(root, 'app'));
   cpSync(join(repository, 'assets/hailit.ico'), join(root, 'hailit.ico'));
+  compile(join(root, 'HailIt.exe'), ['-municode', '-mwindows', '-DPAGE']);
+  compile(join(root, 'node/node.exe'), ['-municode', '-mconsole']);
+  // Where npm lies next to a real Node, for a program that lost its own.
+  write(join(root, 'node/node_modules/npm/bin/npm-cli.js'), "require(require('node:path').join(process.execPath, '../node_modules/npm/bin/npm-cli.js'));\n");
   const file = join(out, `HailIt-${version}-${arch}.exe`);
-  const make = (script, target) => run('makensis', ['-V2', '-INPUTCHARSET', 'UTF8', `-DVERSION=${version}`, `-DNODE=${NODE_VERSION}`, `-DROOT=${root}`, `-DOUT=${target}`, from('windows', script)]);
-  make('launcher.nsi', join(root, 'HailIt.exe'));
+  const make = (script, target) => run('makensis', ['-V2', '-INPUTCHARSET', 'UTF8', `-DVERSION=${version}`, `-DROOT=${root}`, `-DOUT=${target}`, from('windows', script)]);
   make('installer.nsi', file);
   return file;
 }
 
-const file = await { linux, macos, windows }[system]();
+const file = { linux, macos, windows }[system]();
 if (file) {
   rmSync(work, { recursive: true, force: true });
   const sum = createHash('sha256').update(readFileSync(file)).digest('hex');

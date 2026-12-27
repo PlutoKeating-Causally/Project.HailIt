@@ -18,11 +18,11 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_LANGUAGE "English"
 
 Section
-  ; The bots run a copy of the app outside this directory, but this Node; so Node keeps its version in the name.
+  ; The bots run a copy of the app outside this directory. What finds Node for them may be running now; it stays then.
   RMDir /r "$INSTDIR\app"
   SetOutPath "$INSTDIR"
   SetOverwrite try
-  File /r "${ROOT}/node-${NODE}"
+  File /r "${ROOT}/node"
   SetOverwrite on
   File /r "${ROOT}/app"
   File "${ROOT}/hailit.ico"
@@ -37,7 +37,8 @@ Section
 SectionEnd
 
 Section Uninstall
-  nsExec::Exec '"$INSTDIR\node-${NODE}\node.exe" "$INSTDIR\app\node_modules\hailit\bin\hailit.mjs" leave --packaged'
+  System::Call 'kernel32::SetEnvironmentVariable(t "HAILIT_NO_DOWNLOAD", t "1")'
+  nsExec::Exec '"$INSTDIR\node\node.exe" "$INSTDIR\app\node_modules\hailit\bin\hailit.mjs" leave --packaged'
   Delete "$SMPROGRAMS\HailIt.lnk"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKCU "${KEY}"

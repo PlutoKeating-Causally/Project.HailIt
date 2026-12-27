@@ -1,2 +1,4 @@
 #!/bin/sh
+# Opened from the desktop, it shows a window while Node is fetched.
+[ "$1" != open ] || export HAILIT_WINDOW=1
 exec /opt/hailit/node/bin/node /opt/hailit/app/node_modules/hailit/bin/hailit.mjs "$@"

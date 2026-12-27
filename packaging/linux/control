@@ -5,7 +5,7 @@ Maintainer: Causally Inc. <PlutoKeating@users.noreply.github.com>
 Homepage: https://github.com/PlutoKeating-Causally/Project.HailIt
 Section: utils
 Priority: optional
-Depends: libc6, libstdc++6
-Recommends: xdg-utils
+Depends: curl | wget, ca-certificates, tar, xz-utils
+Recommends: xdg-utils, zenity | x-terminal-emulator
 Description: Command this computer from your phone
  HailIt connects the coding agents already on this computer with Feishu / Lark.

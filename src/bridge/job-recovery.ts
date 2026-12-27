@@ -90,6 +90,14 @@ export async function recoverDurableJobs(
   return { queued: plan.queued.length, interrupted: interrupted.size };
 }
 
+/** 任务记录没存下的原因：磁盘满了就说满了，别的照实写。 */
+export function unsavedReason(error: unknown): { zh: string; en: string } {
+  const text = error instanceof Error ? error.message : String(error);
+  return /ENOSPC|EDQUOT/.test(text)
+    ? { zh: '磁盘满了', en: 'the disk is full' }
+    : { zh: `原因是 ${text}`, en: `the reason was ${text}` };
+}
+
 export async function persistDispatchFailure(input: {
   jobs: Pick<JobLedger, 'finish'>;
   messageIds: string[];
@@ -97,13 +105,14 @@ export async function persistDispatchFailure(input: {
   first: Pick<QueuedMessage, 'chatId' | 'messageId' | 'threadId'>;
   channel: Pick<StreamingChannel, 'sendMarkdown'>;
 }): Promise<'failed' | 'queued'> {
+  const why = unsavedReason(input.error);
   try {
     await input.jobs.finish(input.messageIds, 'failed', `dispatch receipt failed: ${input.error}`);
     await input.channel.sendMarkdown(
       input.first.chatId,
       bilingualMarkdown(
-        '⚠️ 这条消息没有执行：电脑上存不了任务记录，可能是磁盘满了。处理好后请再发一次。',
-        '⚠️ This message was not executed: the computer could not save the task record, perhaps because the disk is full. Fix that, then send it again.',
+        `⚠️ 这条消息没有执行：电脑上没能存下任务记录，${why.zh}。处理好后请再发一次。`,
+        `⚠️ This message was not executed: the computer could not save the task record; ${why.en}. Fix that, then send it again.`,
       ),
       routeFor(input.first),
     ).catch((noticeError) => log.fail('job-ledger', noticeError, {
@@ -119,8 +128,8 @@ export async function persistDispatchFailure(input: {
     await input.channel.sendMarkdown(
       input.first.chatId,
       bilingualMarkdown(
-        '⚠️ 这条消息还没有执行：电脑上存不了任务记录，可能是磁盘满了。处理好后重启机器人，它会自动接着做，不用再发一次。',
-        '⚠️ This message has not been executed yet: the computer could not save the task record, perhaps because the disk is full. Fix that and restart the bot; it will pick the message up by itself, so do not send it again.',
+        `⚠️ 这条消息还没有执行：电脑上没能存下任务记录，${why.zh}。处理好后重启机器人，它会自动接着做，不用再发一次。`,
+        `⚠️ This message has not been executed yet: the computer could not save the task record; ${why.en}. Fix that and restart the bot; it will pick the message up by itself, so do not send it again.`,
       ),
       routeFor(input.first),
     ).catch((noticeError) => log.fail('job-ledger', noticeError, {
@@ -170,11 +179,12 @@ export async function persistJobTerminal(input: {
       step: 'terminal-persist',
       messageIds: input.messageIds,
     });
+    const why = unsavedReason(error);
     await input.channel.sendMarkdown(
       input.first.chatId,
       bilingualMarkdown(
-        '⚠️ 这个任务已经结束，但电脑上没能存下结束状态，可能是磁盘满了。机器人下次重启时可能会说它中断了，不用理会。',
-        '⚠️ This task has ended, but the computer could not save that, perhaps because the disk is full. After the next restart the bot may report it as interrupted; ignore that.',
+        `⚠️ 这个任务已经结束，但电脑上没能存下结束状态，${why.zh}。机器人下次重启时可能会说它中断了，不用理会。`,
+        `⚠️ This task has ended, but the computer could not save that; ${why.en}. After the next restart the bot may report it as interrupted; ignore that.`,
       ),
       routeFor(input.first),
     ).catch((noticeError) => log.fail('job-ledger', noticeError, {

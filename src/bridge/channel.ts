@@ -65,6 +65,7 @@ import { renderSecretCard } from '../card/secret-card.js';
 import type { NativeCommandResult } from '../adapters/types.js';
 import type { ChannelRestart } from '../service/channel-restart.js';
 import type { ChannelUpdate } from '../upgrade/channel-update.js';
+import { unsavedReason } from './job-recovery.js';
 
 export type QueuedMessage = NormalizedMessage & {
   workspaceCwd: string;
@@ -599,11 +600,12 @@ export async function startChannel(deps: StartChannelDeps): Promise<BridgeChanne
           }
         } catch (error) {
           log.fail('job-ledger', error, { step: 'enqueue', messageId: msg.messageId, scope });
+          const why = unsavedReason(error);
           await commandChannel.sendMarkdown(
             msg.chatId,
             bilingualMarkdown(
-              '⚠️ 这条消息没有收下，也不会执行：电脑上存不了任务记录，可能是磁盘满了。处理好后请再发一次。',
-              '⚠️ This message was not accepted and will not run: the computer could not save the task record, perhaps because the disk is full. Fix that, then send it again.',
+              `⚠️ 这条消息没有收下，也不会执行：电脑上没能存下任务记录，${why.zh}。处理好后请再发一次。`,
+              `⚠️ This message was not accepted and will not run: the computer could not save the task record; ${why.en}. Fix that, then send it again.`,
             ),
             { replyTo: msg.messageId, ...(msg.threadId ? { threadId: msg.threadId } : {}) },
           ).catch((noticeError) => log.fail('job-ledger', noticeError, {

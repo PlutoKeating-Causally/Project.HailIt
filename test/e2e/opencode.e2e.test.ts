@@ -53,7 +53,7 @@ describe.runIf(process.env.LARK_BOT_E2E === '1')('OpenCode adapter', () => {
     // OpenCode may offer models of its own next to the configured ones.
     const listing = await adapter.listModels();
     expect(listing.providers).toContainEqual({
-      id: 'fake', displayName: 'Fake', models: [{ id: 'fake', name: 'Fake' }, { id: 'other', name: 'Other' }],
+      id: 'fake', displayName: 'Fake', models: [expect.objectContaining({ id: 'fake', name: 'Fake' }), expect.objectContaining({ id: 'other', name: 'Other' })],
     });
     expect(listing.default).toEqual({ provider: 'fake', model: 'fake' });
   }, 30_000);
@@ -109,6 +109,59 @@ describe.runIf(process.env.LARK_BOT_E2E === '1')('OpenCode adapter', () => {
     expect(onApprovalRequest).toHaveBeenCalledWith(expect.objectContaining({ toolName: 'gleanit_create_issue', personal: true }));
     await tools.stop();
   }, 60_000);
+
+  it('adds a provider it ships with nothing but a key, replaces the key, and forgets it', async () => {
+    const providers = adapter.providers!;
+    const deepseek = async () => (await providers.listProviders({ refresh: true })).find(({ id }) => id === 'deepseek');
+    const offered = async () => (await providers.availableProviders()).map(({ id }) => id);
+    expect((await offered()).length).toBeGreaterThan(100);
+    await providers.setCredential('deepseek', 'good-key');
+    const added = await providers.connectProvider({ id: 'deepseek' }, 'deepseek');
+    expect(added).toMatchObject({ displayName: 'DeepSeek', managed: true });
+    expect(added).not.toHaveProperty('problem');
+    expect(added.models).toContainEqual({ id: 'brand-new', unserved: true });
+    expect(await offered()).not.toContain('deepseek');
+    await collect(adapter.run(options('with the key', { provider: 'deepseek', model: added.models[0]!.id })));
+    expect(model.keys.at(-1)).toBe('Bearer good-key');
+
+    await providers.setCredential('deepseek', 'wrong-key');
+    expect((await deepseek())?.stale?.reason).toContain('check the API key');
+    await providers.setCredential('deepseek', 'limited-key');
+    expect((await providers.connectProvider({ id: 'deepseek' }, 'deepseek')).problem).toContain('No access');
+    expect(await providers.removeCredential('deepseek')).toBe(true);
+    expect(await providers.hasCredential('deepseek')).toBe(false);
+  }, 60_000);
+
+  it('adds any other address, and serves a new model of it once somebody picks it', async () => {
+    const providers = adapter.providers!;
+    const id = providers.newProviderId(model.url);
+    await providers.setCredential(id, 'gateway-key');
+    const added = await providers.connectProvider({ id, baseURL: model.url }, id);
+    expect(added.models).toEqual([
+      expect.objectContaining({ id: 'fake', name: 'fake' }), { id: 'other', unserved: true }, { id: 'brand-new', unserved: true },
+    ]);
+    await expect(providers.useModel(`${id}/brand-new`, false)).rejects.toThrow('管理员');
+    expect(await providers.useModel(`${id}/brand-new`, true)).toEqual({ provider: id, model: 'brand-new' });
+    expect((await providers.listProviders()).find((provider) => provider.id === id)?.models).toContainEqual(expect.objectContaining({ id: 'brand-new', name: 'brand-new' }));
+    const events = await collect(adapter.run(options('hello gateway', { provider: id, model: 'brand-new' })));
+    expect(events.at(-1)).toMatchObject({ type: 'done', terminationReason: 'normal' });
+    expect(model.keys.at(-1)).toBe('Bearer gateway-key');
+
+    expect(await providers.setDefaultModel(`${id}/fake`)).toEqual({ provider: id, model: 'fake' });
+    await vi.waitFor(async () => expect(await providers.defaultModelSelection()).toEqual({ provider: id, model: 'fake' }), 15_000);
+    await providers.setDefaultModel('fake/fake');
+    expect(await providers.removeProvider(id)).toBe(true);
+    await vi.waitFor(async () => expect((await providers.listProviders()).map((provider) => provider.id)).not.toContain(id), 15_000);
+  }, 60_000);
+
+  it('makes the model think as hard as somebody chose, and leaves it to OpenCode again', async () => {
+    const other = (await adapter.listModels()).providers.find(({ id }) => id === 'fake')?.models.find(({ id }) => id === 'other');
+    expect(other?.efforts).toContain('high');
+    await collect(adapter.run(options('hard', { model: 'other', effort: 'high' })));
+    expect(model.efforts.at(-1)).toBe('high');
+    await collect(adapter.run(options('usual', { model: 'other' })));
+    expect(model.efforts.at(-1)).not.toBe('high');
+  }, 30_000);
 
   it('pauses a goal with a stop and goes on with it when asked', async () => {
     const followUps = vi.fn();

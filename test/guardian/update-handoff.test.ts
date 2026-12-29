@@ -26,7 +26,7 @@ describe('GuardianUpdateHandoff', () => {
   it.each([
     ['filesystem-access', '写权限', 'permissions'],
     ['registry-unavailable', '网络中断', 'interrupted'],
-    ['version-unavailable', '还没有这个版本', 'does not have this version'],
+    ['version-unavailable', '还没有这个版本', 'has not been released yet'],
     ['npm-unavailable', 'npm', 'npm'],
     ['interrupted', '中途被打断', 'cut off'],
     ['upgrade-failed', '/doctor', '/doctor'],

@@ -16,7 +16,7 @@ HailIt 只负责接到飞书，干活的是你电脑上的 agent。飞书里的�
 
 它们都能做到：过程逐步展示、中途插话、立即停止、审批和提问用卡片、重启后续接会话、在飞书里换模型。每一个都要通过同一套测试才会列在这里。
 
-HailIt 不加提示词规矩，不替 agent 定计划，也不改它的设置。安装、登录、服务商和 key 都在 agent 自己那里管。
+HailIt 不加提示词规矩，不替 agent 定计划，也不改它的做事方式。DeepSeek Harness、OpenCode 和 Ultra Code 的服务商、key 和模型可以在飞书里发 `/config` 管理，改动存在 agent 自己那里；Claude Code 与 Codex 在电脑上登录。
 
 ::: tip Claude Code 与 Codex 的两点不同
 第一次用到时会下载一个连接件，Claude Code 约 82 MB，Codex 约 19 MB。你拒绝一次操作后，Codex 会结束这一轮，再发一条消息说明怎么改就行。

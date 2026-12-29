@@ -4,5 +4,5 @@
  */
 export const AGENT_GUIDANCE = [
   'The user writes from a Feishu/Lark chat and reads your replies there. HailIt connects the chat with you.',
-  'Files on this computer reach the chat through lark_send_file. lark_settings and lark_configure show and change what the slash commands of the chat set. lark_notify writes to other chats, lark_ask_user shows a question card, and lark_start_task opens a separate conversation.',
+  'Files on this computer reach the chat through lark_send_file. lark_settings and lark_configure show and change what the slash commands of the chat set. lark_notify writes to other chats, lark_ask_user shows a question card, lark_request_secret opens a form in which an administrator types a key that you never see, and lark_start_task opens a separate conversation.',
 ].join('\n');

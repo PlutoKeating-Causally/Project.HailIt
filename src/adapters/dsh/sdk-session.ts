@@ -7,6 +7,7 @@ import type {
   HarnessNotification,
   SdkPromptContentBlock,
 } from '@deepseek-ai/dsh-sdk-client';
+import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm';
 import type { SessionQueryResult } from '@deepseek-ai/dsh-sdk-protocol';
 import { detectImageType } from '../../media/image-file.js';
 import type {
@@ -30,6 +31,7 @@ import {
   LARK_INTERRUPT,
   LARK_MODEL,
   LARK_MODELS,
+  LARK_PROVIDERS,
   LARK_PAUSE_GOAL,
   LARK_PERMISSION,
   LARK_STEER,
@@ -38,6 +40,8 @@ import {
   type LarkApprovalRequest,
   type LarkInterruptResult,
   type LarkModelResult,
+  type LarkProvidersRequest,
+  type LarkProvidersResult,
   type LarkPauseGoalResult,
   type LarkSteerRequest,
   type LarkSteerResult,
@@ -93,7 +97,7 @@ export async function initializeRuntime(
 }
 
 function sameRoute(left: AgentModelRoute, right: AgentModelRoute): boolean {
-  return left.provider === right.provider && left.model === right.model;
+  return left.provider === right.provider && left.model === right.model && left.effort === right.effort;
 }
 
 /** One contiguous busy interval of one dsh session, shown to the user as one run. */
@@ -279,6 +283,10 @@ export class SdkRuntime {
     return await this.client.request(LARK_MODELS, {}) as ModelListing;
   }
 
+  async askProviders(request: LarkProvidersRequest): Promise<LarkProvidersResult> {
+    return await this.client.request(LARK_PROVIDERS, { ...request }) as LarkProvidersResult;
+  }
+
   /** How many of the sessions that belong had a goal in progress. */
   async pauseGoals(belongs: (sessionId: string) => boolean): Promise<number> {
     if (!this.options.bridgeServer) return 0;
@@ -374,6 +382,7 @@ export class SdkRuntime {
         cwd: this.cwd,
         provider: this.route.provider,
         model: this.route.model,
+        ...(this.route.effort === undefined ? {} : { reasoningEffort: this.route.effort as ReasoningEffortId }),
         approvalRequests: true,
         capabilities: { userQuestions: true },
         ...(this.options.maxTokens === undefined ? {} : { maxTokens: this.options.maxTokens }),

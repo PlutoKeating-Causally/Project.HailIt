@@ -16,7 +16,7 @@ HailIt connects your chat to the agent on your computer, and the agent does the 
 
 With each of them you can follow each step, add a message mid-task, stop at once, answer approvals and questions on cards, continue sessions after a restart, and switch models from the chat. An agent is listed here only after it passes the same set of tests.
 
-HailIt adds no rules to the prompt, imposes no plans and leaves the agent’s settings alone. Installing, signing in, providers and keys stay with the agent itself.
+HailIt adds no rules to the prompt, imposes no plans and leaves the way your agent works alone. For DeepSeek Harness, OpenCode and Ultra Code, send `/config` in the chat to manage providers, keys and models; they are stored in the agent itself. Claude Code and Codex sign in on the computer.
 
 ::: tip Two differences with Claude Code and Codex
 The first time you use one, a connector is downloaded: about 82 MB for Claude Code and 19 MB for Codex. When you reject an action, Codex ends its turn; send another message to say what to do instead.

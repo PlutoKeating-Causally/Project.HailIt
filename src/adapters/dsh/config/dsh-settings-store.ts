@@ -1,11 +1,13 @@
+import { mkdir, readFile, stat } from 'node:fs/promises';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { Document, isMap, isSeq, parseDocument, Scalar, stringify, type ScalarTag, type YAMLMap } from 'yaml';
+import { withFileLock, writeFileAtomic } from '../../../platform/atomic-write.js';
 import type { AgentModelRoute } from '../../types.js';
 
 /** dsh rows that decide which models exist and which one is the default. */
 export const MODEL_ROWS = ['llm-deepseek', 'llm-pi-ai', 'agent-default-model'] as const;
-type ModelRow = (typeof MODEL_ROWS)[number];
+export type ModelRow = (typeof MODEL_ROWS)[number];
 export type ModelSettings = Partial<Record<ModelRow, Record<string, unknown>>>;
 
 /** Profiles that lark-bot and dsh-lark-bot generate; what is in them only repeats these settings. */
@@ -100,11 +102,11 @@ function configOf(document: Document, row: YAMLMap): Record<string, unknown> {
  * Every layer is a whole-row override, weakest first: a `settings.yaml` left by
  * dsh before 0.3 and not imported yet, each user profile's `cordis.patch.yml`
  * (the Models page of that profile writes there), and the home-level
- * `cordis.patch.yml` that applies to all profiles. The bridge only reads them,
- * so that its own profile has the models people set up in dsh.
+ * `cordis.patch.yml` that applies to all profiles. The bridge writes the home
+ * layer, so a model added from chat exists in every dsh surface.
  */
 export class DshSettingsStore {
-  private readonly homePatch: string;
+  readonly homePatch: string;
   private readonly legacyFile: string;
 
   constructor(private readonly dshHome: string) {
@@ -162,6 +164,54 @@ export class DshSettingsStore {
   /** Changes whenever a runtime would have to restart to see newer settings. */
   revision(): string {
     return JSON.stringify(this.effective());
+  }
+
+  /**
+   * Change a row based on its effective configuration, both under one lock so
+   * that no concurrent change is lost. `change` returns the new configuration,
+   * `undefined` to leave the row alone, or `null` to remove it.
+   */
+  async update(
+    id: ModelRow,
+    change: (current: Record<string, unknown>) => Record<string, unknown> | null | undefined,
+  ): Promise<void> {
+    if (change(this.effective()[id] ?? {}) === undefined) return;
+    await this.edit((document) => {
+      const effective = this.effective()[id];
+      let config = change(effective ?? {});
+      if (config === undefined || (config === null && effective === undefined)) return false;
+      // An empty row hides the values a weaker layer still supplies.
+      if (config === null && this.inherited()[id] !== undefined) config = {};
+      const row = overrides(document).get(id);
+      const list = document.contents;
+      if (config === null) {
+        if (isSeq(list)) list.items = list.items.filter((item) => item !== row);
+      } else if (row) row.set('config', document.createNode(config));
+      else document.add(document.createNode({ id, config }));
+      return true;
+    });
+  }
+
+  async write(id: ModelRow, config: Record<string, unknown>): Promise<void> {
+    await this.update(id, () => config);
+  }
+
+  async clear(id: ModelRow): Promise<void> {
+    await this.update(id, () => null);
+  }
+
+  private async edit(change: (document: Document) => boolean): Promise<void> {
+    await mkdir(dirname(this.homePatch), { recursive: true });
+    await withFileLock(this.homePatch, async () => {
+      const text = await readFile(this.homePatch, 'utf8').catch((error: NodeJS.ErrnoException) => {
+        if (error.code === 'ENOENT') return undefined;
+        throw error;
+      });
+      const document = parse(text, this.homePatch) ?? new Document([], YAML_OPTIONS);
+      if (!isSeq(document.contents)) throw new Error(`${this.homePatch} must be a YAML list`);
+      if (!change(document)) return;
+      await writeFileAtomic(this.homePatch, document.toString(), text === undefined ? {} : { mode: (await stat(this.homePatch)).mode & 0o777 });
+    });
   }
 
   /** The default model somebody set; undefined when dsh decides. */

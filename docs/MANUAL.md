@@ -35,8 +35,12 @@
 | `/density` | `[compact\|standard\|detailed]` — 卡片密度 |
 | `/steps` | `[on\|off]` — 每做一步，手机轻轻提醒一下 |
 | `/agent` | `[use <agent>\|reset\|default <agent>]` — 换一个 agent 来做，`default` 设默认（管理员） |
-| `/model` `/config` | `[use <模型>\|default <模型>\|reset]` — 切换模型，`default` 设默认（管理员） |
-| `/secret` | `status\|set` — 用安全表单更换机器人的 App Secret（管理员） |
+| `/config` | 模型、服务商和密钥的管理卡片（`/model`、`/provider(s)`、`/key` 不带参数时是同一张） |
+| `/model` | `[use\|default\|reset <模型>\|add\|remove <服务商> <模型>]` — 切换与登记模型，`default` 设默认（管理员） |
+| `/effort` `/mode` | `[default\|<档位>]` — 当前模型的推理强度 |
+| `/providers` `/provider` | `[add\|update\|remove …]` — 查询与管理服务商（改动需管理员） |
+| `/key` | `list\|set <引用名>\|remove <引用名>` — 管理密钥，值只在安全表单里填（改动需管理员） |
+| `/secret` | `status\|set` — 用安全表单更换机器人的 App Secret；`status\|set\|remove credential <引用名>` 管 agent 的密钥（管理员） |
 | `/language` | `show\|set plain\|agent <值>\|reset [plain\|agent\|all]` — 默认语言策略（写需管理员） |
 | `/memory` | `[connect]` — 接上 GleanIt，让 agent 记得你（接上需管理员） |
 | `/jellit` | `[<JellIt 给的内容>\|off]` — 接手你在 JellIt 里点过头的事（私聊，管理员） |
@@ -101,11 +105,18 @@ HailIt 不替 agent 决定什么该问。agent 按你在它自己那里配的权
 - 优先级：会话选择 > 所在群的选择 > 默认。话题没有单独选过时跟随群。默认是第一次找到的已安装 agent。
 - 可执行文件不在 PATH 上时，用环境变量 `LARK_BOT_<AGENT>_COMMAND` 指定，例如 `LARK_BOT_CLAUDE_CODE_COMMAND`。
 
-agent 的账号、服务商、API key 和配置都在 agent 自己那里设置，机器人不改。机器人只向 agent 要它现在能用的模型：
+下面的服务商、密钥和模型都是当前会话所用 agent 的，每个 agent 分开保存，直接写进 agent 自己的配置和凭据库，所以在电脑上打开它也一样能用。DeepSeek Harness、OpenCode 和 Ultra Code 可以在飞书里管理；Claude Code 与 Codex 的登录只能在电脑上做，在飞书里换模型。
 
-- `/model`（或 `/config`）打开模型卡片，下拉直接换，下一条消息生效并保留上下文。模型很多时先列出一部分，用「查找模型」按名称找其余的。
-- `/model use <服务商/模型>` 切换当前会话，也可以只写模型名；`/model reset` 恢复默认；`/model default <模型>` 设机器人的默认（管理员）。每个 agent 的选择分开保存，不写进 agent 的配置。
-- 卡片里没有想要的模型时，在电脑上用 agent 自己的方式登录或添加，过一会儿再发 `/model`。
+- **管理卡片**：`/config`（或不带参数的 `/model`、`/provider`、`/key`）打开卡片，下拉直接换模型，下一条消息生效并保留上下文。模型很多时先列出一部分，用「查找模型」按名称找其余的。其他操作在同一张卡片里一步步完成，随时可取消，30 分钟无操作自动过期。
+- **添加服务商**：在「管理模型和密钥」下拉里选「添加服务商」，再选一家，在安全表单里填密钥。常见的厂商排在前面，列不下的按名称查找；菜单里没有的，选「其他」并填接口地址。填完立即拉取模型列表，密钥被拒绝时当场说明。少数地址不提供模型列表，这时再选协议并填写模型 ID。
+- **新模型**：模型列表直接向各服务商拉取，厂商上新后就能选。agent 还没有登记的新模型由管理员首次选用，之后所有人都能选。
+- `/model use <服务商/模型>` 切换当前会话，也可以只写模型名；`/model reset` 恢复默认；`/model default <模型>` 设默认，能在飞书里管理的 agent，它自己的默认模型也一起改。
+- `/provider add <id> --api <协议> --base-url <地址> --model <模型>` 添加自定义服务商，协议是 `openai-completions`、`openai-responses` 或 `anthropic-messages`；`/provider update`、`/provider remove` 修改和删除。
+- `/model add|remove <服务商> <模型 ID> [--input-modalities text,image]` 增删手动登记的模型。能否看图通常会自动识别。
+- `/key list|set|remove` 管理密钥。值只在安全表单里填，由机器人直接写进 agent 自己的凭据库，不进入聊天、提示词、日志和诊断包。表单内容仍经飞书 / Lark 传输，请在受信任的私聊里填。
+- `/effort` 选推理强度，档位由模型自己提供，例如低、高、最高；越高想得越久，也越花额度。只影响当前会话，机器人不往提示词里加话。Claude Code 与 Codex 的在它们自己那里设置。
+
+除换模型、选推理强度和查看外，其余改动需要管理员。需要网页登录的服务商，在电脑上用 agent 登录。
 
 优先级：会话选择 > 角色的模型（当前 agent 有它时） > 设过的默认 > agent 自己的默认。
 

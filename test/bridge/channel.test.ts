@@ -16,6 +16,7 @@ import { ApprovalRegistry } from '../../src/bot/approvals.js';
 import { ConcurrencyStore } from '../../src/bot/concurrency-store.js';
 import { QuestionRegistry } from '../../src/bot/questions.js';
 import { RetentionStore } from '../../src/bot/retention-store.js';
+import { WizardStore } from '../../src/bot/wizard-store.js';
 import { RoleStore } from '../../src/bot/role-store.js';
 import { RunPolicyStore } from '../../src/bot/run-policy.js';
 import { AccessManager } from '../../src/config/access-manager.js';
@@ -127,7 +128,7 @@ describe('startChannel', () => {
       resolveDefaultModel: async () => 'alpha/fast', channelUpdates: { check: vi.fn(), decide } as never,
       accessManager: { isAdmin: (id: string) => id === 'ou_admin', subscribe: vi.fn(), snapshot: () => ({ allowedUsers: [], allowedChats: [], admins: ['ou_admin'] }) } as never,
       pending: { push: vi.fn(), size: vi.fn().mockReturnValue(0), isFlushing: vi.fn().mockReturnValue(false) } as never,
-      defaultWorkspace: '/tmp/project', createChannel: fake.createChannel,
+      defaultWorkspace: '/tmp/project', createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     const handle = fake.handlers.cardAction as (event: unknown) => Promise<{ toast?: { type: string } } | undefined>;
@@ -172,7 +173,7 @@ describe('startChannel', () => {
       resolveDefaultModel: async () => 'alpha/fast',
       accessManager: { isAdmin: () => false, subscribe: vi.fn(), snapshot: () => ({ allowedUsers: ['ou_owner'], allowedChats: ['chat-other'], admins: [] }) } as never,
       pending: { push: vi.fn(), size: vi.fn().mockReturnValue(0), isFlushing: vi.fn().mockReturnValue(false) } as never,
-      defaultWorkspace: '/tmp/project', createChannel: fake.createChannel,
+      defaultWorkspace: '/tmp/project', createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     const handle = fake.handlers.cardAction as (event: unknown) => Promise<{ toast?: { type: string } } | undefined>;
@@ -198,7 +199,7 @@ describe('startChannel', () => {
       resolveDefaultModel: async () => 'alpha/fast',
       accessManager,
       pending: { push: vi.fn(), size: vi.fn().mockReturnValue(0), isFlushing: vi.fn().mockReturnValue(false) } as never,
-      defaultWorkspace: '/tmp/project', createChannel: fake.createChannel,
+      defaultWorkspace: '/tmp/project', createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     expect(fake.createOptions).toMatchObject({ policy: { dmMode: 'open' } });
@@ -233,7 +234,7 @@ describe('startChannel', () => {
       accessManager: { isAdmin: () => false, subscribe: vi.fn(), snapshot: () => ({ allowedUsers: [], allowedChats: [], admins: [] }) } as never,
       pending: { push: vi.fn(), size: vi.fn().mockReturnValue(0), isFlushing: vi.fn().mockReturnValue(false) } as never,
       replyPolicies: replyPolicies as never,
-      defaultWorkspace: '/tmp/project', createChannel: fake.createChannel,
+      defaultWorkspace: '/tmp/project', createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     await (fake.handlers.message as (msg: NormalizedMessage) => Promise<void>)(message({
@@ -281,7 +282,7 @@ describe('startChannel', () => {
       botHandoffMax: 4,
       isTrustedBot: async (openId) => openId === 'ou_reviewer_bot',
       handoffGuard,
-      createChannel: fake.createChannel,
+      createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     const handle = fake.handlers.message as (msg: NormalizedMessage) => Promise<void>;
@@ -359,7 +360,7 @@ describe('startChannel', () => {
         isFlushing: vi.fn().mockReturnValue(false),
       } as never,
       defaultWorkspace: '/tmp/project',
-      createChannel: fake.createChannel,
+      createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     const response = await (fake.handlers.cardAction as (event: unknown) => Promise<unknown>)({
@@ -421,7 +422,7 @@ describe('startChannel', () => {
       } as never,
       approvals,
       defaultWorkspace: '/tmp/project',
-      createChannel: fake.createChannel,
+      createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     const response = await (fake.handlers.cardAction as (event: unknown) => Promise<unknown>)({
@@ -487,7 +488,7 @@ describe('startChannel', () => {
       questions,
       approvals,
       defaultWorkspace: '/tmp/project',
-      createChannel: fake.createChannel,
+      createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     const response = await (fake.handlers.cardAction as (event: unknown) => Promise<unknown>)({
@@ -551,7 +552,7 @@ describe('startChannel', () => {
       resolveDefaultModel: async () => 'alpha/fast',
       accessManager: await openAccess(),
       pending: pending as never, questions, defaultWorkspace: '/tmp/project',
-      createChannel: fake.createChannel,
+      createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     await (fake.handlers.message as (msg: NormalizedMessage) => Promise<void>)(message({
@@ -600,7 +601,7 @@ describe('startChannel', () => {
       resolveDefaultModel: async () => 'alpha/fast',
       accessManager: await openAccess(),
       pending: pending as never, questions, defaultWorkspace: '/tmp/project',
-      createChannel: fake.createChannel,
+      createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     const command = (fake.handlers.message as (msg: NormalizedMessage) => Promise<void>)(message({
@@ -651,7 +652,7 @@ describe('startChannel', () => {
       resolveDefaultModel: async () => 'alpha/fast',
       accessManager: await openAccess(),
       pending: pending as never, questions, defaultWorkspace: '/tmp/project',
-      createChannel: fake.createChannel,
+      createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     await (fake.handlers.message as (msg: NormalizedMessage) => Promise<void>)(message({
@@ -719,7 +720,7 @@ describe('startChannel', () => {
       accessManager: await openAccess(),
       pending: pending as never,
       defaultWorkspace: '/tmp/project',
-      createChannel: fake.createChannel,
+      createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     expect(fake.createOptions?.resolveChatMode).toBe(true);
@@ -825,7 +826,7 @@ describe('startChannel', () => {
       accessManager: await openAccess(),
       pending: pending as never,
       defaultWorkspace: '/tmp/project',
-      createChannel: fake.createChannel,
+      createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     await (fake.handlers.cardAction as (event: {
@@ -925,7 +926,7 @@ describe('startChannel', () => {
       accessManager: await openAccess(),
       pending: pending as never,
       defaultWorkspace: '/tmp/project',
-      createChannel: fake.createChannel,
+      createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     await (fake.handlers.message as (msg: NormalizedMessage) => Promise<void>)(
@@ -980,7 +981,7 @@ describe('startChannel', () => {
         pending: pending as never,
         defaultWorkspace: '/tmp/project',
         groupNoAt,
-        createChannel: fake.createChannel,
+        createChannel: fake.createChannel, wizardStore: new WizardStore(),
       });
       return async (overrides: Partial<NormalizedMessage>): Promise<boolean> => {
         pending.push.mockClear();
@@ -1050,7 +1051,7 @@ describe('startChannel', () => {
       accessManager: new AccessManager(configStore, 'default'),
       pending: pending as never,
       defaultWorkspace: '/tmp/project',
-      createChannel: fake.createChannel,
+      createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     const tap = (value: object, extra: object = {}) => (fake.handlers.cardAction as (event: unknown) => Promise<unknown>)({
@@ -1100,7 +1101,7 @@ describe('startChannel', () => {
       accessManager: await openAccess(),
       pending: pending as never,
       defaultWorkspace: '/tmp/project',
-      createChannel: fake.createChannel,
+      createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     await (fake.handlers.message as (msg: NormalizedMessage) => Promise<void>)(
@@ -1132,7 +1133,7 @@ describe('startChannel', () => {
       accessManager: await openAccess(),
       pending: pending as never, jobs, defaultWorkspace: '/tmp/project',
       replyPolicies: { get: () => ({ mergeWindowMs: 0, maxBatchSize: 1, minIntervalMs: 0, dedupeWindowMs: 60_000 }) } as never,
-      createChannel: fake.createChannel,
+      createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     const handle = fake.handlers.message as (msg: NormalizedMessage) => Promise<void>;
@@ -1167,7 +1168,7 @@ describe('startChannel', () => {
       accessManager: await openAccess(),
       pending: pending as never,
       jobs: { enqueue: vi.fn().mockRejectedValue(new Error('disk full')) } as never,
-      defaultWorkspace: '/tmp/project', createChannel: fake.createChannel,
+      defaultWorkspace: '/tmp/project', createChannel: fake.createChannel, wizardStore: new WizardStore(),
     });
 
     await (fake.handlers.message as (msg: NormalizedMessage) => Promise<void>)(
@@ -1201,7 +1202,7 @@ describe('who may direct the computer from a chat', () => {
       archiver: { archive: vi.fn(), list: vi.fn().mockResolvedValue([]), prune: vi.fn().mockResolvedValue(0) } as never,
       defaultRetention: 40, archiveMax: 50, archiveMaxAgeDays: 90, defaultRunTimeoutMs: 300_000,
       resolveDefaultModel: async () => 'alpha/fast', accessManager, questions, jellit: jellit as never, eventFreshnessMs: 60_000,
-      pending: pending as never, defaultWorkspace: '/tmp/project', createChannel: fake.createChannel,
+      pending: pending as never, defaultWorkspace: '/tmp/project', createChannel: fake.createChannel, wizardStore: new WizardStore(),
       ...(options.consent ? { groupConsent: options.consent } : {}),
     });
     const say = (senderId: string, content: string, overrides: Partial<NormalizedMessage> = {}) => (fake.handlers.message as Say)(message({

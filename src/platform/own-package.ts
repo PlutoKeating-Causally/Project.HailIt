@@ -7,6 +7,11 @@ export const PACKAGE_NAME = 'hailit';
 export const FORMER_PACKAGE_NAME = 'lark-bot';
 export const FIRST_VERSION = '0.4.0';
 
+/** Every version is published here; none of them is on npm. */
+export const RELEASES = 'https://github.com/PlutoKeating-Causally/Project.HailIt/releases';
+/** How people run a command of ours without having it installed. */
+export const CLI = `npx -y ${RELEASES}/latest/download/${PACKAGE_NAME}.tgz`;
+
 export interface OwnPackageInfo {
   root: string;
   version: string;

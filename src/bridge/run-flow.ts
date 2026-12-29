@@ -78,6 +78,7 @@ export interface RunFlowInput {
   defaultWorkspace: string;
   /** Provider route resolved from `model` (hot-switch support). */
   provider?: string;
+  effort?: string;
   model?: string;
   stopGraceMs?: number;
   runTimeoutMs?: number;
@@ -240,6 +241,7 @@ function runOptions(
     cwd: workspaceCwd,
     sessionId,
     ...(input.provider === undefined ? {} : { provider: input.provider }),
+    ...(input.effort === undefined ? {} : { effort: input.effort }),
     model: input.model,
     images: input.images,
     stopGraceMs: input.stopGraceMs,

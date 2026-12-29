@@ -1,3 +1,4 @@
+import { CLI } from '../platform/own-package.js';
 import type { LarkChannel } from '@larksuite/channel';
 import { homedir } from 'node:os';
 import { isAbsolute, join, relative } from 'node:path';
@@ -34,10 +35,12 @@ import {
 } from '../card/status-card.js';
 import { parseCardDensity, type CardDensity } from '../card/density.js';
 import { questionHandlerFor } from '../bridge/run-flow.js';
+import type { WizardStore } from '../bot/wizard-store.js';
+import type { SecretPlace, SecretTargetType } from '../secret/registry.js';
 import type { Agent, AgentHub } from '../agents/hub.js';
 import { routeText, type ModelCatalog } from '../agents/models.js';
 import { handleAgent } from './agents.js';
-import { handleModel } from './models.js';
+import { handleConfigHub, handleEffort, handleKey, handleModel, handleProvider } from './models.js';
 import { handleArchive, handleRetention } from './archive.js';
 import { handleRole } from './roles.js';
 import { handleNotify } from './notify.js';
@@ -134,6 +137,7 @@ export interface CommandContext {
   notificationChannels?: NotificationChannelStore;
   notificationSinks?: OutboundSinkRegistry;
   replyPolicies?: ReplyPolicyStore;
+  wizardStore: WizardStore;
   agents: AgentHub;
   /** The agent this conversation works with. */
   agent: Agent;
@@ -151,8 +155,12 @@ export interface CommandContext {
   createDiagnosticBundle?: (request: DiagnosticRequestSnapshot) => Promise<DiagnosticFile>;
   diagnosticTimeoutMs?: { generate: number; upload: number };
   languagePolicies?: Pick<LanguagePolicyStore, 'get' | 'set' | 'reset'>;
-  /** Replace the App Secret of the bot on a form that only the sender can submit. */
-  appSecret?: { configured(): boolean; request(ownerId: string): Promise<void> };
+  /** Open a form that only the sender can submit; the value goes to the agent it belongs to, or to the bot. */
+  secretService?: {
+    request(input: { scope: string; chatId: string; threadId?: string; agent: string; ownerId: string; target: SecretTargetType; reference: string; purpose: string }): Promise<{ saved: Promise<boolean> }>;
+    configured(place: SecretPlace): Promise<boolean>;
+    remove(place: SecretPlace): Promise<boolean>;
+  };
   channelUpdates?: Pick<ChannelUpdate, 'check'>;
   jellit?: Pick<JellitLink, 'paired' | 'pair' | 'unpair' | 'decide'>;
   restarts?: Pick<ChannelRestart, 'profile' | 'installed' | 'offer' | 'start'>;
@@ -405,7 +413,7 @@ async function handleUpgrade(_args: string, ctx: CommandContext): Promise<void> 
     return;
   }
   if (result.kind === 'unavailable') {
-    await reply(ctx, '暂时无法查询 npm 最新版本，请稍后重试。', 'The latest npm version is temporarily unavailable. Try again later.');
+    await reply(ctx, '暂时查不到最新版本，请稍后重试。', 'The latest version is temporarily unavailable. Try again later.');
     return;
   }
   if (result.kind === 'current') {
@@ -439,8 +447,8 @@ async function handleRestart(args: string, ctx: CommandContext): Promise<void> {
     const { profile } = ctx.restarts;
     await reply(
       ctx,
-      `机器人没有装成后台服务，重启后没有人能把它拉起来。请在电脑上运行 \`npx hailit@latest service install --profile ${profile}\`。`,
-      `The bot is not installed as a background service, so nothing would start it again. Run \`npx hailit@latest service install --profile ${profile}\` on the computer.`,
+      `机器人没有装成后台服务，重启后没有人能把它拉起来。请在电脑上运行 \`${CLI} service install --profile ${profile}\`。`,
+      `The bot is not installed as a background service, so nothing would start it again. Run \`${CLI} service install --profile ${profile}\` on the computer.`,
     );
     return;
   }
@@ -1026,19 +1034,36 @@ async function handleLanguage(args: string, ctx: CommandContext): Promise<void> 
   await handleLanguage('show', ctx);
 }
 
+/** Without a target it is the App Secret of the bot; `credential <reference>` is a key of the agent. */
 async function handleSecret(args: string, ctx: CommandContext): Promise<void> {
-  if (!ctx.appSecret || !ctx.senderId) {
+  const { secretService, senderId } = ctx;
+  if (!secretService || !senderId) {
     await reply(ctx, '这里打不开安全表单。', 'A secure form cannot be opened here.');
     return;
   }
-  const [action] = args.trim().split(/\s+/);
-  if (action === 'status') {
-    const configured = ctx.appSecret.configured();
-    await reply(ctx, `App Secret：${configured ? '已配置' : '未配置'}`, `App Secret: ${configured ? 'configured' : 'not configured'}`);
-  } else if (action === 'set') {
-    if (await requireAdmin(ctx)) await ctx.appSecret.request(ctx.senderId);
-  } else {
-    await reply(ctx, '用法：`/secret status|set`', 'Usage: `/secret status|set`');
+  const [action, target = 'app-secret', reference = target === 'app-secret' ? 'current' : undefined] = args.trim().split(/\s+/);
+  if (!['status', 'set', 'remove'].includes(action!) || (target !== 'app-secret' && target !== 'credential') || reference === undefined
+    || (action === 'remove' && target === 'app-secret')) {
+    await reply(ctx, '用法：`/secret status|set` 管机器人的 App Secret，`/secret status|set|remove credential <引用名>` 管 agent 的密钥', 'Usage: `/secret status|set` for the App Secret of the bot, `/secret status|set|remove credential <reference>` for a key of the agent');
+    return;
+  }
+  if (action !== 'status' && !(await requireAdmin(ctx))) return;
+  const place: SecretPlace = { target, reference, agent: ctx.agent.id };
+  const name = target === 'app-secret' ? 'App Secret' : `\`${reference}\``;
+  try {
+    if (action === 'status') {
+      const configured = await secretService.configured(place);
+      await reply(ctx, `${name}：${configured ? '已配置' : '未配置'}`, `${name}: ${configured ? 'configured' : 'not configured'}`);
+    } else if (action === 'remove') {
+      const removed = await secretService.remove(place);
+      ctx.agent.catalog.forget();
+      await reply(ctx, removed ? `✅ 已删除 ${name}` : `${name} 没有配置过`, removed ? `✅ Removed ${name}` : `${name} is not configured`);
+    } else {
+      await secretService.request({ scope: ctx.scope, chatId: ctx.chatId, ...(ctx.threadId ? { threadId: ctx.threadId } : {}), agent: ctx.agent.id, ownerId: senderId, target, reference, purpose: '' });
+    }
+  } catch (error) {
+    log.warn('secret', 'failed', { scope: ctx.scope, action, target });
+    await reply(ctx, `⚠️ 打不开 ${name}，请检查引用名`, `⚠️ ${name} cannot be used; check the reference`);
   }
 }
 
@@ -1076,7 +1101,12 @@ const handlers: Record<string, Handler> = {
   '/density': handleDensity,
   '/agent': handleAgent,
   '/model': handleModel,
-  '/config': handleModel,
+  '/config': (args, ctx) => args.trim() ? handleModel(args, ctx) : handleConfigHub('', ctx),
+  '/providers': handleProvider,
+  '/provider': handleProvider,
+  '/key': handleKey,
+  '/effort': handleEffort,
+  '/mode': handleEffort,
   '/secret': handleSecret,
   '/language': handleLanguage,
   '/ask': handleAsk,

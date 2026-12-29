@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { latestPublishedVersion, npmCommand, npmRoutes } from '../../src/upgrade/npm.js';
+import { latestPublishedVersion, npmCommand, npmRoutes, packageSource } from '../../src/upgrade/npm.js';
+import { fetchReleasedVersion } from '../../src/upgrade/versions.js';
 
 describe('npmRoutes', () => {
   it('starts with the user\'s own npm configuration, then asks the official registry', () => {
@@ -46,5 +47,25 @@ describe('latestPublishedVersion', () => {
   it('reports nothing when npm cannot tell either', async () => {
     const run = vi.fn().mockResolvedValue({ code: 1, stdout: '', stderr: 'ECONNRESET' });
     await expect(latestPublishedVersion('bot', async () => undefined, run)).resolves.toBeUndefined();
+  });
+});
+
+describe('versions of HailIt itself', () => {
+  it('come from the page of its releases, which is where they are published', async () => {
+    expect(packageSource('hailit@0.6.0', {})).toBe('https://github.com/PlutoKeating-Causally/Project.HailIt/releases/download/v0.6.0/hailit-0.6.0.tgz');
+    // From before the rename, a file somebody points to, or a registry of one's own.
+    expect(packageSource('lark-bot@0.2.1', {})).toBe('lark-bot@0.2.1');
+    expect(packageSource('/tmp/hailit.tgz', {})).toBe('/tmp/hailit.tgz');
+    expect(packageSource('hailit@0.6.0', { LARK_BOT_UPGRADE_REGISTRY: 'https://mirror.test' })).toBe('hailit@0.6.0');
+    const npm = vi.fn();
+    await expect(latestPublishedVersion('hailit', npm, npm, async () => '0.6.0')).resolves.toBe('0.6.0');
+    expect(npm).not.toHaveBeenCalled();
+  });
+
+  it('are read from where the newest release leads', async () => {
+    const answering = (location?: string) => vi.fn(async () => new Response(null, { status: 302, ...(location ? { headers: { location } } : {}) }));
+    await expect(fetchReleasedVersion(answering('https://github.com/x/y/releases/tag/v0.6.0'))).resolves.toBe('0.6.0');
+    await expect(fetchReleasedVersion(answering('https://github.com/login'))).resolves.toBeUndefined();
+    await expect(fetchReleasedVersion(vi.fn(async () => { throw new Error('offline'); }))).resolves.toBeUndefined();
   });
 });

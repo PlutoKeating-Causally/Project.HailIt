@@ -3,7 +3,8 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { captureOutput } from '../platform/capture-output.js';
 import { currentNode } from '../platform/node.js';
-import { fetchNpmLatestVersionOnce, OFFICIAL_REGISTRY, parseVersion, registryOverride } from './versions.js';
+import { PACKAGE_NAME, RELEASES } from '../platform/own-package.js';
+import { fetchNpmLatestVersionOnce, fetchReleasedVersion, OFFICIAL_REGISTRY, parseVersion, registryOverride } from './versions.js';
 
 /** Node refuses to spawn npm's `.cmd` shim, so on Windows run the script behind it. */
 export function npmCommand(
@@ -45,12 +46,20 @@ export function npmRoutes(env: NodeJS.ProcessEnv = process.env): NpmRoute[] {
   ];
 }
 
-/** The latest version, asking npm itself when the official registry does not answer directly. */
+/** What to hand to npm for a version of ours: the file of its release, or the name where somebody runs a registry of their own. */
+export function packageSource(spec: string, env: NodeJS.ProcessEnv = process.env): string {
+  const version = spec.startsWith(`${PACKAGE_NAME}@`) ? spec.slice(PACKAGE_NAME.length + 1) : undefined;
+  return version === undefined || !parseVersion(version) || registryOverride(env) ? spec : `${RELEASES}/download/v${version}/${PACKAGE_NAME}-${version}.tgz`;
+}
+
+/** The latest version, asking npm itself when the official registry does not answer directly. Ours comes from its releases. */
 export async function latestPublishedVersion(
   packageName: string,
   probe: (packageName: string) => Promise<string | undefined> = fetchNpmLatestVersionOnce,
   run: typeof captureOutput = captureOutput,
+  released: () => Promise<string | undefined> = fetchReleasedVersion,
 ): Promise<string | undefined> {
+  if (packageName === PACKAGE_NAME && !registryOverride(process.env)) return released();
   const direct = await probe(packageName);
   if (direct !== undefined) return direct;
   const { command, prefix } = npmCommand();

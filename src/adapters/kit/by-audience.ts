@@ -1,4 +1,4 @@
-import type { AgentAdapter, AgentRunOptions } from '../types.js';
+import type { AgentAdapter, AgentRunOptions, ProviderManager } from '../types.js';
 
 /**
  * An agent that reads its environment once, when it starts, and then serves every conversation. What it knows
@@ -6,6 +6,11 @@ import type { AgentAdapter, AgentRunOptions } from '../types.js';
  */
 export class ByAudience implements AgentAdapter {
   constructor(private readonly own: AgentAdapter, private readonly shared: AgentAdapter) {}
+
+  /** Both processes use the same accounts and configuration of the agent. */
+  get providers(): ProviderManager | undefined {
+    return this.own.providers;
+  }
 
   private get both(): [AgentAdapter, AgentAdapter] {
     return [this.own, this.shared];

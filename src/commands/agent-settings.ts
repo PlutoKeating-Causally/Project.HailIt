@@ -13,6 +13,7 @@ export async function describeSettings(ctx: CommandContext): Promise<string> {
     '[This conversation]',
     `agent: ${ctx.agent.id}`,
     `model: ${settings.model}${ctx.agent.models.get(ctx.scope) === undefined ? ' (default)' : ' (set for this conversation)'}`,
+    `reasoning effort: ${ctx.agent.models.effort(ctx.scope) ?? 'default'}`,
     `permission: ${permission.current}${permission.inherits ? ' (from the global default)' : ''}`,
     `role: ${settings.role ?? 'none'}`,
     `directory: ${settings.cwd}`,

@@ -141,7 +141,7 @@ describe('lark-bot upgrade', () => {
 
     const joined = harness.out.join('');
     expect(joined).toContain('已安装: 0.10.2');
-    expect(joined).toContain('npm 最新: 0.11.0');
+    expect(joined).toContain('最新: 0.11.0');
     expect(harness.install).not.toHaveBeenCalled();
     expect(harness.installGuardian).not.toHaveBeenCalled();
     expect(harness.runDoctor).toHaveBeenCalled();
@@ -170,7 +170,7 @@ describe('lark-bot upgrade', () => {
     );
     const joined = harness.out.join('');
     expect(joined).toContain('✅ 包本体已更新到 0.12.0');
-    expect(joined).toContain('回滚命令：npx hailit@latest upgrade --rollback --restart');
+    expect(joined).toContain('hailit.tgz upgrade --rollback --restart');
 
     const state = await loadUpgradeState(harness.stateFile);
     expect(state?.lastUpgrade).toMatchObject({
@@ -342,7 +342,7 @@ describe('lark-bot upgrade', () => {
 
     await runWith(harness, { yes: true, fetchLatestFn: async () => undefined });
 
-    expect(harness.out.join('')).toContain('无法获取 npm 最新版本');
+    expect(harness.out.join('')).toContain('查不到最新版本');
     expect(harness.install).not.toHaveBeenCalled();
   });
 

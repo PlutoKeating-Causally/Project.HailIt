@@ -1,6 +1,7 @@
 import { homedir } from 'node:os';
 import { runCommand } from '../../service/command.js';
 import type { AgentDefinition } from '../types.js';
+import { DshProviderManager } from './config/dsh-config.js';
 import { resolveDshHome } from './config/dsh-runtime.js';
 import { DshSettingsStore } from './config/dsh-settings-store.js';
 import { readUserPlugins } from './config/dsh-user-plugins.js';
@@ -25,6 +26,7 @@ export const dsh: AgentDefinition = {
       ...(maxTokens ? { maxTokens: Number(maxTokens) } : {}),
       launch: () => resolveSdkLaunch(runtime),
       onDefault: (route) => rememberDefault(stateDir, route),
+      providers: (askProviders) => new DshProviderManager({ home, askProviders }),
       ...(mcp === undefined ? {} : { tools: mcp }),
       revision: () => `${settings.revision()}${JSON.stringify(readUserPlugins(dshHome))}`,
       prepare: async () => {

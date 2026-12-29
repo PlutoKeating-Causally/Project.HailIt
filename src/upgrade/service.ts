@@ -1,3 +1,4 @@
+import { CLI } from '../platform/own-package.js';
 /**
  * Service restart helpers for `hailit upgrade`.
  *
@@ -157,6 +158,6 @@ export async function restartProfileProcess(
       }
     : {
         ok: false,
-        message: `旧进程已终止（pid ${proc.pid}），但自动重启失败。请手动执行：npx hailit@latest start --profile ${profile}`,
+        message: `旧进程已终止（pid ${proc.pid}），但自动重启失败。请手动执行：${CLI} start --profile ${profile}`,
       };
 }

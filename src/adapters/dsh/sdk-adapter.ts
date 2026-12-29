@@ -13,10 +13,11 @@ import type {
   McpEndpoint,
   ModelListing,
   NativeCommandResult,
+  ProviderManager,
 } from '../types.js';
 import type { SdkLaunchSpec } from './sdk-runtime.js';
 import { versionProblem } from './config/dsh-compat.js';
-import { LARK_MODELS, SESSION_META } from './sdk-extension.js';
+import { LARK_MODELS, LARK_PROVIDERS, SESSION_META, type LarkProvidersRequest, type LarkProvidersResult } from './sdk-extension.js';
 import { SdkRuntime } from './sdk-session.js';
 
 /** A cold dsh boot composes the whole profile; slow disks need far more than the SDK's 10 s. */
@@ -25,6 +26,8 @@ const INITIALIZE_TIMEOUT_MS = 90_000;
 export interface SdkAdapterOptions {
   /** How to start the SDK runtime subprocess now; someone may install dsh while the bot runs. */
   launch: () => SdkLaunchSpec;
+  /** Manages what dsh is configured with; `askProviders` asks dsh itself. */
+  providers?: (askProviders: SdkDshAdapter['askProviders']) => ProviderManager;
   /** The model of a run that names none, for a profile that cannot be asked; otherwise dsh says it. */
   defaultRoute?: AgentModelRoute;
   /** Told which model dsh uses by default, whenever it was asked. */
@@ -74,6 +77,8 @@ function launchClient(
  * steering, per-turn cancellation and live assistant output.
  */
 export class SdkDshAdapter implements AgentAdapter {
+  readonly providers?: ProviderManager;
+
   private readonly launch: () => SdkLaunchSpec;
   private readonly standard: AgentModelRoute | undefined;
   private readonly onDefault: NonNullable<SdkAdapterOptions['onDefault']>;
@@ -91,6 +96,7 @@ export class SdkDshAdapter implements AgentAdapter {
 
   constructor(options: SdkAdapterOptions) {
     this.launch = options.launch;
+    if (options.providers) this.providers = options.providers((request, fresh) => this.askProviders(request, fresh));
     this.standard = options.defaultRoute;
     this.onDefault = options.onDefault ?? (() => Promise.resolve());
     this.tools = options.tools ?? (() => undefined);
@@ -117,14 +123,23 @@ export class SdkDshAdapter implements AgentAdapter {
     return listing;
   }
 
-  private async askForModels(): Promise<ModelListing> {
+  private askForModels(): Promise<ModelListing> {
+    return this.askDsh((running) => running.listModels(), LARK_MODELS, {});
+  }
+
+  /** What dsh is configured with and could use beyond that. `fresh` asks a process that has read the configuration just now. */
+  askProviders(request: LarkProvidersRequest, fresh = false): Promise<LarkProvidersResult> {
+    return this.askDsh((running) => running.askProviders(request), LARK_PROVIDERS, { ...request }, fresh);
+  }
+
+  private async askDsh<T>(ask: (running: SdkRuntime) => Promise<T>, method: string, params: Record<string, unknown>, fresh = false): Promise<T> {
     const revision = this.revision();
-    const running = [...this.runtimes.values()].find((runtime) => runtime.serving && runtime.revision === revision);
-    if (running) return running.listModels();
+    const running = fresh ? undefined : [...this.runtimes.values()].find((runtime) => runtime.serving && runtime.revision === revision);
+    if (running) return ask(running);
     await this.prepare();
     const client = this.clientFactory(process.cwd(), {}, false);
     try {
-      return await client.request(LARK_MODELS, {}, INITIALIZE_TIMEOUT_MS) as ModelListing;
+      return await client.request(method, params, INITIALIZE_TIMEOUT_MS) as T;
     } finally {
       await client.close();
     }
@@ -223,7 +238,8 @@ export class SdkDshAdapter implements AgentAdapter {
         existing.revision === revision &&
         existing.cwd === cwd &&
         existing.route.provider === route.provider &&
-        existing.route.model === route.model
+        existing.route.model === route.model &&
+        existing.route.effort === route.effort
       ) return existing;
       // Route and configuration belong to the process, so changing either
       // starts a new one; the old process finishes what it is doing first.
@@ -260,8 +276,8 @@ export class SdkDshAdapter implements AgentAdapter {
   }
 }
 
-function chosenRoute({ provider, model }: AgentRunOptions): AgentModelRoute | undefined {
-  return provider === undefined || model === undefined ? undefined : { provider, model };
+function chosenRoute({ provider, model, effort }: AgentRunOptions): AgentModelRoute | undefined {
+  return provider === undefined || model === undefined ? undefined : { provider, model, ...(effort === undefined ? {} : { effort }) };
 }
 
 /** A run that can only start once the default model is known. */

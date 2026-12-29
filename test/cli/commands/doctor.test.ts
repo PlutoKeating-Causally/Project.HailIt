@@ -115,7 +115,7 @@ describe('runDoctor', () => {
     }
     const output = outputChunks.join('');
     expect(output).toContain('upgrade: 有新版本 9.9.9（当前 0.13.1）');
-    expect(output).toContain('hailit@latest upgrade --restart');
+    expect(output).toContain('hailit.tgz upgrade --restart');
     expect(probe).toHaveBeenCalledWith('hailit');
   });
 

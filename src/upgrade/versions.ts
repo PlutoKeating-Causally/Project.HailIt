@@ -1,9 +1,22 @@
+import { RELEASES } from '../platform/own-package.js';
+
 export interface ParsedVersion {
   major: number;
   minor: number;
   patch: number;
   /** Optional prerelease tag after `-`, e.g. `rc.1` (`1.2.3-rc.1`). */
   prerelease?: string;
+}
+
+/** The version of the newest release: its page answers with an address that ends in the tag. */
+export async function fetchReleasedVersion(fetcher: typeof fetch = fetch): Promise<string | undefined> {
+  try {
+    const { headers } = await fetcher(`${RELEASES}/latest`, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(10_000) });
+    const tag = /\/tag\/v([^/]+)$/u.exec(headers.get('location') ?? '')?.[1];
+    return tag !== undefined && parseVersion(tag) ? tag : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export const OFFICIAL_REGISTRY = 'https://registry.npmjs.org';

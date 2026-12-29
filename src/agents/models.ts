@@ -6,7 +6,7 @@ export function routeText({ provider, model }: AgentModelRoute): string {
   return `${provider}/${model}`;
 }
 
-/** People change providers and models in the agent itself, so an older list is read again. */
+/** People also change providers and models in the agent itself, so an older list is read again. */
 const MAX_AGE_MS = 60_000;
 /** Whoever opens a menu sees the last list when a new one takes longer than this. */
 const PATIENCE_MS = 3_000;
@@ -51,6 +51,24 @@ export class ModelCatalog {
       ?? (named && listing.providers.some(({ id }) => id === named.provider) ? named : undefined);
   }
 
+  /** The reasoning efforts of a model, from what is known already; none for one that has no choice. */
+  efforts(selection: string | undefined): readonly string[] {
+    const listing = this.known?.listing;
+    const route = selection !== undefined && listing ? match(listing, selection) : undefined;
+    return listing?.providers.find(({ id }) => id === route?.provider)?.models.find(({ id }) => id === route?.model)?.efforts ?? [];
+  }
+
+  /** The route with the effort chosen in the conversation, unless this model does not have it. */
+  withEffort(route: AgentModelRoute, effort: string | undefined): AgentModelRoute {
+    return effort !== undefined && this.efforts(routeText(route)).includes(effort) ? { ...route, effort } : route;
+  }
+
+  /** The providers changed from the chat: what was read before no longer holds. */
+  forget(): void {
+    this.known = undefined;
+    this.reading = undefined;
+  }
+
   /** How a provider is called, from what is known already. */
   providerName(id: string): string {
     return this.known?.listing.providers.find((provider) => provider.id === id)?.displayName ?? id;
@@ -68,17 +86,20 @@ export class ModelCatalog {
   }
 
   private read(): Promise<ModelListing> {
-    this.reading ??= this.ask().then(
+    if (this.reading) return this.reading;
+    const reading = this.ask().then(
       (listing) => {
-        this.known = { listing, at: this.now() };
+        // An answer to a question asked before the providers changed is outdated already.
+        if (this.reading === reading) this.known = { listing, at: this.now() };
         return listing;
       },
       (error: unknown) => {
         log.warn('models', 'listing-failed', { error });
         throw error;
       },
-    ).finally(() => { this.reading = undefined; });
-    return this.reading;
+    ).finally(() => { if (this.reading === reading) this.reading = undefined; });
+    this.reading = reading;
+    return reading;
   }
 }
 

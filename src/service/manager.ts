@@ -31,7 +31,7 @@ import {
   type ProfileProcess,
 } from '../guardian/process.js';
 import { fromInstaller } from '../platform/bundle.js';
-import { ownPackageInfo } from '../platform/own-package.js';
+import { CLI, ownPackageInfo } from '../platform/own-package.js';
 import { serviceNode } from '../platform/node.js';
 
 /** Longer than any lifecycle operation takes. */
@@ -218,7 +218,7 @@ export class ServiceManager {
 
   private requireApp(): void {
     if (!existsSync(appCli(this.paths))) {
-      throw new Error(`还没有安装。请先运行 npx hailit@latest setup --profile ${this.profile}。`);
+      throw new Error(`还没有安装。请先运行 ${CLI} setup --profile ${this.profile}。`);
     }
   }
 

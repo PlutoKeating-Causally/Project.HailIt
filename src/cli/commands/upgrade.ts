@@ -21,7 +21,7 @@ import { resolveAppPaths, type AppPaths } from '../../config/app-paths.js';
 import { loadRuntimeEnv } from '../../config/env.js';
 import { guardianStatePath, loadGuardianState, newGuardianState } from '../../guardian/state.js';
 import { installGuardian, resolveGuardianCliEntry, uninstallGuardian } from '../../guardian/install.js';
-import { PACKAGE_NAME } from '../../platform/own-package.js';
+import { CLI, PACKAGE_NAME } from '../../platform/own-package.js';
 import { installApp, installedVersion, packageSpec } from '../../upgrade/app-install.js';
 import { detectUpgradeState, type UpgradeDetection } from '../../upgrade/detect.js';
 import {
@@ -156,13 +156,13 @@ async function resolveTarget(
     if (options.force) {
       write(
         out,
-        '⚠️ 无法获取 npm 最新版本（可能离线）；--force 已指定，将按当前运行版本重新安装。\n',
+        '⚠️ 查不到最新版本（可能离线）；--force 已指定，将按当前运行版本重新安装。\n',
       );
       return { version: own.version, spec: packageSpec(own.version) };
     }
     write(
       out,
-      '无法获取 npm 最新版本（registry 暂时不可用或响应异常）。请稍后重试；' +
+      '查不到最新版本（发行页暂时打不开）。请稍后重试；' +
         '也可用 --package <name>@<版本> 指定目标版本，或 --force 以当前版本继续。\n',
     );
     return undefined;
@@ -184,7 +184,7 @@ function reportVersions(
     out,
     `已安装: ${detection.installed ?? '未安装'}\n`,
   );
-  write(out, `npm 最新: ${latest ?? '未知（离线？）'}\n`);
+  write(out, `最新: ${latest ?? '未知（离线？）'}\n`);
   for (const bot of detection.bots) {
     write(out, `机器人 ${bot.profile}: ${bot.process ? `运行中 (pid ${bot.process.pid})` : '未运行'}\n`);
   }
@@ -232,7 +232,7 @@ export async function runUpgrade(options: UpgradeOptions = {}): Promise<void> {
     return;
   }
 
-  if (installed === undefined) throw new Error('还没有安装。请先运行 npx hailit@latest setup。');
+  if (installed === undefined) throw new Error(`还没有安装。请先运行 ${CLI} setup。`);
   const target = await resolveTarget(options, detection, paths, out);
   if (!target) return;
 
@@ -298,7 +298,7 @@ export async function runUpgrade(options: UpgradeOptions = {}): Promise<void> {
         const restart = options.restartGuardianFn ?? restartGuardianService;
         const restarted = await restart(process.platform, {});
         write(out, `${restarted.message}\n`);
-        if (!restarted.ok) write(out, '提示：可稍后手动执行 npx hailit@latest guardian status 检查。\n');
+        if (!restarted.ok) write(out, `提示：可稍后手动执行 ${CLI} guardian status 检查。\n`);
       } else {
         write(
           out,
@@ -306,7 +306,7 @@ export async function runUpgrade(options: UpgradeOptions = {}): Promise<void> {
         );
       }
     } else {
-      write(out, '注意：guardian 服务未完全启用，请按上方提示手动处理；可稍后重跑 npx hailit@latest guardian install。\n');
+      write(out, `注意：guardian 服务未完全启用，请按上方提示手动处理；可稍后重跑 ${CLI} guardian install。\n`);
     }
   } else if (supported) {
     write(out, '已跳过 guardian（--no-guardian）。\n');
@@ -316,7 +316,7 @@ export async function runUpgrade(options: UpgradeOptions = {}): Promise<void> {
       const removed = await (options.uninstallGuardianFn ?? uninstallGuardian)({ env });
       for (const message of removed.messages) write(out, `${message}\n`);
     } else {
-      write(out, `${target.version} 还没有 guardian；机器人恢复后请执行 npx hailit@latest guardian uninstall。\n`);
+      write(out, `${target.version} 还没有 guardian；机器人恢复后请执行 ${CLI} guardian uninstall。\n`);
     }
   }
 
@@ -336,7 +336,7 @@ export async function runUpgrade(options: UpgradeOptions = {}): Promise<void> {
       pendingRestart: running.length > 0,
     };
     await saveUpgradeState(stateFile, { schemaVersion: 1, lastUpgrade: record });
-    write(out, '已记录升级状态（回滚命令：npx hailit@latest upgrade --rollback --restart）。\n');
+    write(out, `已记录升级状态（回滚命令：${CLI} upgrade --rollback --restart）。\n`);
   } else {
     // The worker of an in-chat update records the change when it replaces the package.
     const last = (await loadUpgradeState(stateFile))?.lastUpgrade;
@@ -349,7 +349,7 @@ export async function runUpgrade(options: UpgradeOptions = {}): Promise<void> {
   const doctor = await (options.runDoctorFn ?? runDoctorChecks)({ profile, version: target.version });
   for (const line of doctor.lines) write(out, `${line}\n`);
   if (doctor.critical) {
-    write(out, '⚠️ doctor 检查发现关键问题，请运行 npx hailit@latest doctor 排查。\n');
+    write(out, `⚠️ doctor 检查发现关键问题，请运行 ${CLI} doctor 排查。\n`);
   } else {
     write(out, '✅ 升级后验证通过。\n');
   }
@@ -380,7 +380,7 @@ export async function runUpgrade(options: UpgradeOptions = {}): Promise<void> {
       if (service.installed && !service.suppressed) {
         write(out, service.restarted
           ? `已重新启动后台服务（${bot.profile}）。\n`
-          : `⚠️ 后台服务未能启动：${service.detail}。请运行 npx hailit@latest service logs --profile ${bot.profile} 查看原因。\n`);
+          : `⚠️ 后台服务未能启动：${service.detail}。请运行 ${CLI} service logs --profile ${bot.profile} 查看原因。\n`);
       }
     }
     if (failed.length > 0) {
@@ -392,7 +392,7 @@ export async function runUpgrade(options: UpgradeOptions = {}): Promise<void> {
   } else if (running.length > 0) {
     write(out, '⚠️ 这些机器人还在运行旧版本，重启后才会加载新版本：\n');
     for (const bot of running) {
-      write(out, `    npx hailit@latest service restart --profile ${bot.profile}（pid ${bot.process!.pid}）\n`);
+      write(out, `    ${CLI} service restart --profile ${bot.profile}（pid ${bot.process!.pid}）\n`);
     }
     write(out, '（升级不会中断运行中的会话；配置/会话/凭据均不受影响。）\n');
   }

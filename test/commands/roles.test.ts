@@ -6,6 +6,7 @@ import { ScopeDirectory } from '../../src/bridge/scope-directory.js';
 import { tryHandleCommand, type CommandContext } from '../../src/commands/index.js';
 import { ActiveRuns } from '../../src/bot/active-runs.js';
 import { ConcurrencyStore } from '../../src/bot/concurrency-store.js';
+import { WizardStore } from '../../src/bot/wizard-store.js';
 import { RetentionStore } from '../../src/bot/retention-store.js';
 import { RunPolicyStore } from '../../src/bot/run-policy.js';
 import { AccessManager as RealAccessManager } from '../../src/config/access-manager.js';
@@ -43,6 +44,7 @@ async function makeContext(overrides: Partial<CommandContext> = {}): Promise<Com
       prune: vi.fn().mockResolvedValue(0),
     } as unknown as CommandContext['archiver'],
     defaultRetention: 40,
+    wizardStore: new WizardStore(),
     archiveMax: 50,
     archiveMaxAgeDays: 90,
     approvals: undefined,

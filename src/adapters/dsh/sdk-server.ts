@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { Context } from '@deepseek-ai/cordis';
 import type { Agent } from '@deepseek-ai/dsh-agent';
 import { admitEncodedImages, type EncodedImageAttachment } from '@deepseek-ai/dsh-attachment';
-import { createUserMessage, type ContentBlock, type MessageId } from '@deepseek-ai/dsh-llm';
+import { createUserMessage, type ContentBlock, type MessageId, type ReasoningEffortId } from '@deepseek-ai/dsh-llm';
 import {
   Config as OfficialConfig,
   HarnessSdkJsonRpcServer,
@@ -28,6 +28,7 @@ import {
   LARK_INTERRUPT,
   LARK_MODEL,
   LARK_MODELS,
+  LARK_PROVIDERS,
   LARK_PAUSE_GOAL,
   LARK_PERMISSION,
   LARK_STEER,
@@ -36,12 +37,13 @@ import {
   type LarkContextUsage,
   type LarkInterruptResult,
   type LarkModelResult,
+  type LarkProvidersRequest,
   type LarkPauseGoalResult,
   type LarkSteerRequest,
   type LarkSteerResult,
   type LarkWithdrawResult,
 } from './sdk-extension.js';
-import { listModels } from './sdk-models.js';
+import { listModels, listProviders } from './sdk-models.js';
 
 export const name = 'sdk-jsonrpc-server';
 export const inject = ['agents', 'systemPrompt', 'tools'];
@@ -121,6 +123,7 @@ export class LarkSdkJsonRpcServer extends HarnessSdkJsonRpcServer {
     if (method === LARK_PERMISSION) return this.setPermission(params);
     if (method === LARK_MODEL) return this.selectModel(params);
     if (method === LARK_MODELS) return listModels(this.larkContext);
+    if (method === LARK_PROVIDERS) return listProviders(this.larkContext, params as unknown as LarkProvidersRequest);
     if (method === LARK_PAUSE_GOAL) return this.pauseGoal(params);
     if (method === LARK_TOOLS) return this.offerTools(params as unknown as McpEndpoint);
     return super.handleRequest(method, params);
@@ -215,7 +218,8 @@ export class LarkSdkJsonRpcServer extends HarnessSdkJsonRpcServer {
     const provider = String(params?.provider);
     const served = this.larkContext.get('llm')?.listProviders().some(({ id }) => id === provider) ?? false;
     if (!agent || !served) return { selected: false };
-    agent.model.select({ provider, model: String(params?.model) });
+    const effort = typeof params?.effort === 'string' ? { reasoningEffort: params.effort as ReasoningEffortId } : {};
+    agent.model.select({ provider, model: String(params?.model), ...effort });
     return { selected: true };
   }
 
@@ -305,7 +309,7 @@ export function apply(ctx: Context, config: JsonRpcConfig): void {
   };
 
   transport.onRequest(async (method, params) => {
-    if (method === 'initialize' || method === LARK_MODELS) await ctx.get('loader')?.await();
+    if (method === 'initialize' || method === LARK_MODELS || method === LARK_PROVIDERS) await ctx.get('loader')?.await();
     const result = await server.handleRequest(method, params);
     if (method === 'shutdown') setImmediate(() => void disposeAndExit());
     return result;

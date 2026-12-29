@@ -49,7 +49,7 @@ agent 要能被别的程序驱动。逐条对照，缺一条就先找它的办�
 - agent 要问的都交给 `onApprovalRequest`、`onUserQuestion`；人在 agent 里已经放行的不再多问。
 - 不加系统提示词，不规定做事方式，不关 agent 自带的组件；飞书里技术上用不了的例外写明原因。
 - 环境变量用 `agentEnvironment()`，机器人的凭据不能被 agent 的命令看到。
-- 不碰 agent 自己的事：登录、服务商、key 和配置文件都由 agent 管。`listModels()` 只报告它现在能用什么。
+- 登录、服务商、key 和配置都存在 agent 自己那里，机器人不留副本。`listModels()` 报告它现在能用什么；模型有推理强度可选时写在 `efforts` 里，选中的随任务从 `effort` 传来。agent 有公开的办法改服务商和 key 时，实现可选的 `providers`（`ProviderManager`），飞书里的管理卡片就会出现；没有就不实现，不要猜它的文件。
 - 群和话题里的会话用 `ByAudience` 分到另一个进程，环境带上 `QUIET_MEMORY`，让 GleanIt 不带出私人记忆。
 - 不支持的能力就不实现对应的可选方法，界面会自己收起。
 

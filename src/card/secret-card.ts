@@ -1,24 +1,31 @@
-import type { SecretRequest } from '../secret/registry.js';
+import type { SecretRequestView } from '../secret/registry.js';
 import { localizedCard, type CardLocale } from './i18n.js';
 import { body, button, form, header, input as textInput, md, note } from './kit.js';
+import { agentText, projectName, reminderLine, type TaskContext } from './task-context.js';
 
-export function renderSecretCard({ id, scope }: SecretRequest): object {
+/** `task` is left out when the person opened the form themselves. */
+export function renderSecretCard(input: SecretRequestView, task?: TaskContext): object {
   const variant = (locale: CardLocale) => {
     const zh = locale === 'zh_cn';
-    const title = zh ? '更换 App Secret' : 'Replace the App Secret';
+    const own = input.target === 'app-secret';
+    const title = own ? zh ? '更换 App Secret' : 'Replace the App Secret' : zh ? '填写密钥' : 'Enter a key';
+    const where = zh
+      ? '机器人用它连接飞书。在飞书开放平台打开这个应用，从「凭证与基础信息」复制'
+      : 'The bot connects to Feishu/Lark with it. Copy it from “Credentials & Basic Info” of this app on the open platform';
     return {
-      summary: title,
-      header: header(title, 'orange'),
+      summary: `${task ? `${projectName(task)} · ` : ''}${title}${own ? '' : ` · ${input.reference}`}`,
+      header: header(title, 'orange', task && projectName(task)),
       body: body(
-        md(zh
-          ? '机器人用它连接飞书。在飞书开放平台打开这个应用，从「凭证与基础信息」复制'
-          : 'The bot connects to Feishu/Lark with it. Copy it from “Credentials & Basic Info” of this app on the open platform'),
+        ...(task ? reminderLine(task, locale) : []),
+        md([...(own ? [where] : [`**${input.reference}**`]), agentText(input.purpose)].filter(Boolean).join('\n')),
         form(
-          `form-${id}`,
+          `form-${input.id}`,
           textInput('secret', zh ? '粘贴到这里' : 'Paste it here', { input_type: 'password' }),
-          button(zh ? '保存' : 'Save', { cmd: 'secret-submit', id, scope }, { type: 'primary', submitAs: `submit-${id}` }),
+          button(zh ? '保存' : 'Save', { cmd: 'secret-submit', id: input.id, scope: input.scope }, {
+            type: 'primary', submitAs: `submit-${input.id}`,
+          }),
         ),
-        button(zh ? '取消' : 'Cancel', { cmd: 'secret-cancel', id, scope }),
+        button(zh ? '取消' : 'Cancel', { cmd: 'secret-cancel', id: input.id, scope: input.scope }),
         note(zh ? '只保存在你的电脑，不会发给 agent' : 'Stays on your computer; never sent to the agent'),
       ),
     };

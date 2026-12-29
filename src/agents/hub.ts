@@ -1,4 +1,4 @@
-import type { AgentAdapter, AgentAdapterOptions, AgentAvailability, AgentDefinition, FollowUpRun } from '../adapters/types.js';
+import type { AgentAdapter, AgentAdapterOptions, AgentAvailability, AgentDefinition, FollowUpRun, ProviderManager } from '../adapters/types.js';
 import type { AgentChoices, ModelChoices } from './choices.js';
 import { ModelCatalog } from './models.js';
 
@@ -8,6 +8,8 @@ export interface Agent {
   readonly name: string;
   readonly homepage: string;
   readonly adapter: AgentAdapter;
+  /** Its providers and keys, when they can be set up from the chat. */
+  readonly providers: ProviderManager | undefined;
   /** The models it offers. */
   readonly catalog: ModelCatalog;
   /** The models people chose for it. */
@@ -32,7 +34,7 @@ export class AgentHub {
     this.all = definitions.map((definition) => {
       const { id, name, homepage } = definition;
       const adapter = definition.create(optionsFor(id));
-      return { id, name, homepage, adapter, catalog: new ModelCatalog(() => adapter.listModels()), models: choices.models(id) };
+      return { id, name, homepage, adapter, providers: adapter.providers, catalog: new ModelCatalog(() => adapter.listModels()), models: choices.models(id) };
     });
   }
 

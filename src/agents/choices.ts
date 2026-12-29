@@ -5,6 +5,8 @@ interface AgentModels {
   /** `provider/model` where nothing was chosen in the conversation. */
   default?: string;
   scopes: Record<string, string>;
+  /** The reasoning effort of a conversation, whichever model it uses. */
+  efforts?: Record<string, string>;
 }
 
 interface ChoiceData {
@@ -20,6 +22,9 @@ export interface ModelChoices {
   clear(scope: string): Promise<void>;
   default(): string | undefined;
   setDefault(model: string): Promise<void>;
+  effort(scope: string): string | undefined;
+  /** Undefined leaves it to the agent again. */
+  setEffort(scope: string, effort: string | undefined): Promise<void>;
 }
 
 /** What people chose in the chat: which agent works where, and which model each agent uses. */
@@ -82,6 +87,13 @@ export class AgentChoices {
       default: () => chosen().default,
       setDefault: (model) => {
         chosen().default = model;
+        return this.save();
+      },
+      effort: (scope) => chosen().efforts?.[scope],
+      setEffort: (scope, effort) => {
+        const efforts = chosen().efforts ??= {};
+        if (effort === undefined) delete efforts[scope];
+        else efforts[scope] = effort;
         return this.save();
       },
     };

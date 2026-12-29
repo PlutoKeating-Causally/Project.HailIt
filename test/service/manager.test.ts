@@ -258,7 +258,7 @@ describe('ServiceManager', () => {
     const controller = new FakeController();
     try {
       await expect(new ServiceManager({ paths: resolveAppPaths(root), env: {}, controller }).install())
-        .rejects.toThrow('npx hailit@latest setup --profile default');
+        .rejects.toThrow('hailit.tgz setup --profile default');
       expect(controller.calls).toEqual([]);
     } finally {
       await rm(root, { recursive: true, force: true });

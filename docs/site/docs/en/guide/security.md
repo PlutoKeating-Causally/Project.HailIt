@@ -81,11 +81,11 @@ Besides the people you allowed, only a JellIt you paired yourself can hand over 
 | --- | --- |
 | Feishu or Lark app secret | `~/.lark-bot` |
 | Credentials for notifications to other apps | `~/.lark-bot` |
-| Model API keys | Kept by the agent itself. An `*_API_KEY` set in your terminal is saved with the environment of the background service in `~/.lark-bot/service`, because the agent could not see it there otherwise |
+| Model API keys | Kept by the agent itself; one entered in the password form of the chat goes straight there. An `*_API_KEY` set in your terminal is saved with the environment of the background service in `~/.lark-bot/service`, because the agent could not see it there otherwise |
 
 On Linux and macOS, only your system account can read these files.
 
-To replace the app secret, an admin sends `/secret set` and enters it in a password form. It travels through Feishu or Lark to your computer. It is not sent to the model or written to sessions, logs or diagnostics. Commands the agent runs cannot see the bot’s credentials. Never paste a key straight into the chat.
+To replace the app secret, an admin sends `/secret set`; to add a provider or change a model key, `/config`. Both are entered in a password form. The value travels through Feishu or Lark to your computer. It is not sent to the model or written to sessions, logs or diagnostics. Commands the agent runs cannot see the bot’s credentials. Never paste a key straight into the chat.
 
 ## Download only from official channels
 

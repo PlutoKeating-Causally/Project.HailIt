@@ -7,6 +7,7 @@ import { writeFileAtomic } from '../../platform/atomic-write.js';
 import { RunActivity } from '../kit/activity.js';
 import { agentEnvironment, commandAvailability } from '../kit/command.js';
 import { errorMessage } from '../kit/errors.js';
+import { publicModelCatalog } from '../kit/model-catalog.js';
 import { isMemoryServer } from '../kit/memory.js';
 import type {
   AgentAdapter,
@@ -23,6 +24,8 @@ import type {
   SteerReceipt,
 } from '../types.js';
 import { OpenCodeClient, OpenCodeError, Unresponsive, type OpenCodeEvent } from './client.js';
+import { OpenCodeConfigFile } from './config-file.js';
+import { offered, OpenCodeProviders, usable, type ModelInfo } from './providers.js';
 import { startServer, type OpenCodeServer, type OpenCodeServerOptions } from './server.js';
 import { EventTranslator, formAnswer, formQuestions, type Form } from './translate.js';
 
@@ -56,10 +59,21 @@ const EXECUTION_ENDS = new Set([
   'session.execution.succeeded', 'session.execution.failed', 'session.execution.interrupted',
 ]);
 
+interface ModelRef {
+  id: string;
+  providerID: string;
+  /** The reasoning effort; `default` when none was chosen. */
+  variant?: string;
+}
+
+function routeOf({ providerID, id, variant }: ModelRef): AgentModelRoute {
+  return { provider: providerID, model: id, ...(variant === undefined || variant === 'default' ? {} : { effort: variant }) };
+}
+
 interface SessionInfo {
   id: string;
   agent?: string;
-  model?: { id: string; providerID: string };
+  model?: ModelRef;
   permissions?: Rule[];
 }
 
@@ -237,14 +251,14 @@ class Session {
       // What the user forbids stays forbidden.
       .filter(({ action }) => own.findLast((rule) => matches(rule.action, action))?.effect !== 'deny');
     await this.adopt(this.id);
-    this.model = info.model && { provider: info.model.providerID, model: info.model.id };
+    this.model = info.model && routeOf(info.model);
   }
 
   /** Bring the session to what the next turn needs. */
   async prepare(): Promise<void> {
     await this.applyPermissions();
-    const { provider, model } = this.options;
-    if (provider !== undefined && model !== undefined) await this.selectModel({ provider, model });
+    const { provider, model, effort } = this.options;
+    if (provider !== undefined && model !== undefined) await this.selectModel({ provider, model, ...(effort === undefined ? {} : { effort }) });
   }
 
   get path(): string {
@@ -285,8 +299,9 @@ class Session {
   }
 
   async selectModel(route: AgentModelRoute): Promise<boolean> {
-    if (this.model?.provider === route.provider && this.model.model === route.model) return false;
-    await this.api('POST', `${this.path}/model`, { model: { providerID: route.provider, id: route.model } });
+    const { provider, model, effort } = route;
+    if (this.model?.provider === provider && this.model.model === model && this.model.effort === effort) return false;
+    await this.api('POST', `${this.path}/model`, { model: { providerID: provider, id: model, ...(effort === undefined ? {} : { variant: effort }) } });
     this.model = route;
     return true;
   }
@@ -318,22 +333,6 @@ class Session {
   }
 }
 
-interface ModelInfo {
-  id: string;
-  name: string;
-  providerID: string;
-  enabled: boolean;
-  status: string;
-  capabilities: { tools: boolean };
-  limit: { context: number };
-  time: { released: number };
-}
-
-/** Without tools a model cannot work on code. */
-function usable({ enabled, capabilities, status }: ModelInfo): boolean {
-  return enabled && capabilities.tools && status !== 'deprecated';
-}
-
 interface Connection {
   server: OpenCodeServer;
   client: OpenCodeClient;
@@ -341,6 +340,8 @@ interface Connection {
 
 /** OpenCode V2, and what is built on it such as Ultra Code: one `opencode serve` for every project. */
 export class OpenCodeAdapter implements AgentAdapter {
+  readonly providers: OpenCodeProviders;
+
   private readonly command: string;
   /** For the commands of a session, whatever the server itself was started with. */
   private readonly environment: NodeJS.ProcessEnv;
@@ -368,6 +369,19 @@ export class OpenCodeAdapter implements AgentAdapter {
   ) {
     this.command = options.command ?? 'opencode';
     this.environment = { ...agentEnvironment(), ...extraEnv };
+    this.providers = new OpenCodeProviders({
+      request: this.api,
+      config: new OpenCodeConfigFile(this.environment),
+      catalog: publicModelCatalog(),
+      directory: options.stateDir,
+      location: () => this.location(options.stateDir),
+      models: async () => this.models(await this.location(options.stateDir)),
+      turnEnded: async (sessionId) => {
+        const event = await this.next(({ type, data }) => data.sessionID === sessionId && EXECUTION_ENDS.has(type));
+        if (event === undefined) return { type: 'lost', message: SERVER_LOST };
+        return event.data.error as { type: string; message: string } | undefined;
+      },
+    });
   }
 
   newSessionId(): string {
@@ -661,8 +675,7 @@ export class OpenCodeAdapter implements AgentAdapter {
       return;
     }
     if (type === 'session.model.selected') {
-      const model = data.model as { id: string; providerID: string };
-      session.model = { provider: model.providerID, model: model.id };
+      session.model = routeOf(data.model as ModelRef);
       return;
     }
     if (type === 'session.execution.started' && session.activity === undefined) this.followUp(session);
@@ -785,7 +798,7 @@ export class OpenCodeAdapter implements AgentAdapter {
     return {
       providers: providers.map(({ id, name }) => ({
         id, displayName: name,
-        models: newestFirst.filter(({ providerID }) => providerID === id).map((model) => ({ id: model.id, name: model.name })),
+        models: newestFirst.filter(({ providerID }) => providerID === id).map(offered),
       })),
       ...(standard ? { default: { provider: standard.providerID, model: standard.id } } : {}),
     };

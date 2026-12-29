@@ -7,7 +7,7 @@ import { captureOutput } from '../platform/capture-output.js';
 import { withFileLock } from '../platform/file-lock.js';
 import { FIRST_VERSION, FORMER_PACKAGE_NAME, ownPackageInfo, PACKAGE_NAME, readManifest } from '../platform/own-package.js';
 import { currentNode } from '../platform/node.js';
-import { npmCommand, npmRoutes } from './npm.js';
+import { npmCommand, npmRoutes, packageSource } from './npm.js';
 import { compareVersions } from './versions.js';
 
 /**
@@ -95,7 +95,7 @@ async function install(paths: AppPaths, spec: string, deps: InstallDeps): Promis
     await mkdir(next, { recursive: true });
     const result = await run(
       command,
-      [...prefix, 'install', '--prefix', next, '--cache', cache, '--no-audit', '--no-fund', ...registryArgs, spec],
+      [...prefix, 'install', '--prefix', next, '--cache', cache, '--no-audit', '--no-fund', ...registryArgs, packageSource(spec, deps.env)],
       remaining,
       { cwd: next, env, umask: 0o077 },
     );
@@ -158,7 +158,7 @@ export function updateFailureHint(code: UpdateErrorCode): { zh: string; en: stri
     case 'registry-unavailable':
       return { zh: '下载太慢或网络中断；已下载的部分会保留，请稍后重新发送 `/upgrade`。', en: 'The download was too slow or interrupted. What is already downloaded is kept; send `/upgrade` again later.' };
     case 'version-unavailable':
-      return { zh: 'npm 源上还没有这个版本；请过几分钟重新发送 `/upgrade`。', en: 'The npm registry does not have this version yet. Send `/upgrade` again in a few minutes.' };
+      return { zh: '发行页上还没有这个版本；请过几分钟重新发送 `/upgrade`。', en: 'This version has not been released yet. Send `/upgrade` again in a few minutes.' };
     case 'npm-unavailable':
       return { zh: '无法启动 npm；请检查电脑上的 Node.js 与 npm。', en: 'npm could not start. Check Node.js and npm on the computer.' };
     case 'interrupted':

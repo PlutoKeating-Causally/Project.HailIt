@@ -17,7 +17,7 @@
 7. **agent 的提问变成卡片。** ACP 的表单请求转成 `onUserQuestion`；“用自己的话回答”的附加字段并进同一道题。Codex 只在计划模式里提问，除非人在它的配置里打开 `default_mode_request_user_input`。
 8. **机器人自己的工具不再重复询问。** 只认连接件给出的标记（Claude Code 的 `_meta.claudeCode.mcpServer`，Codex 的 `is_mcp_tool_approval` 加上连接件写的服务器名），不认标题与参数，那些内容模型可以随意写。
 9. **群聊与私聊各用一个 agent 进程。** 群聊的进程带 `GLEANIT_MANAGED_RUN`，GleanIt 因此不自动带入往事，也不记录；Claude Code 在群里拿不到 GleanIt 的工具。
-10. **没有服务商管理。** 这类 agent 只提供模型列表与切换。
+10. **没有服务商管理。** 这类 agent 只提供模型列表与切换，推理强度要开了会话才问得到，也在它们自己那里设。
 11. **OpenCode 与 dsh 保留现有适配器。** 它们已经覆盖子代理、目标和服务商管理，换成 ACP 会丢功能。
 
 ## 实测（2026-12-26，Linux，Codex 0.180.0 与 Claude Code 2.1.358）

@@ -21,7 +21,7 @@ HailIt 让飞书 / Lark 里的人指挥你电脑上的 coding agent。能用机�
 ## 数据
 
 - 飞书应用凭据以明文保存在 `~/.lark-bot/config.json`（0600），服务的环境快照也是 0600；Windows 上用 `icacls` 限制为当前用户。
-- 模型密钥由 agent 自己保存，HailIt 不碰。
+- 模型密钥由 agent 自己保存。在飞书里填的密钥经安全表单直接写进 agent 的凭据库，HailIt 不留副本，也不写进会话、提示词、日志和诊断包。
 - agent 执行的命令看不到机器人的凭据，也看不到 agent 服务的密码和令牌。
 - 对话与任务保存在本机 `~/.lark-bot/profiles/`。数据只在本机、飞书 / Lark 与 agent 使用的模型服务之间流转；配置了外部通知渠道时，提醒内容也会发给它。接上 JellIt 时，交来的事与进度经 Causally Inc. 的中转服务传递，内容端到端加密。没有遥测，默认不上报任何东西；反馈只在你打开网页、写好并点发送时，发给 Causally Inc. 的反馈服务。
 - `hailit export` 的文件里有机器人的密钥，权限为 0600。

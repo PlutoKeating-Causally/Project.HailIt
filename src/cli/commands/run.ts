@@ -1,3 +1,4 @@
+import { CLI } from '../../platform/own-package.js';
 import { mkdir } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
@@ -17,6 +18,7 @@ import { handedTaskText, renderHandedTaskCard } from '../../card/jellit-card.js'
 import { settleCard } from '../../card/settled-card.js';
 import { toolGlance } from '../../card/tool-text.js';
 import { DensityStore } from '../../bot/density-store.js';
+import { WizardStore } from '../../bot/wizard-store.js';
 import { ScopeSettings } from '../../bot/scope-settings.js';
 import { PermissionNotice } from '../../bot/permission-notice.js';
 import { GroupConsent } from '../../bot/group-consent.js';
@@ -49,6 +51,7 @@ import { AGENT_GUIDANCE } from '../../notify/agent-guidance.js';
 import { ToolServer } from '../../notify/tool-server.js';
 import { bridgeTools, destinationOf, type ToolHandlers } from '../../notify/tools.js';
 import { buildAskHandler } from '../../notify/ask-handler.js';
+import { buildSecretHandler } from '../../notify/secret-handler.js';
 import { buildFileHandler } from '../../notify/file-handler.js';
 import { NotificationDispatcher } from '../../notify/notification-dispatcher.js';
 import { NotificationChannelStore, OutboundSinkRegistry } from '../../notify/sinks/index.js';
@@ -85,6 +88,7 @@ import {
   knownSecretsFromEnv,
 } from '../../diagnostics/bundle.js';
 import { SecretRequestRegistry } from '../../secret/registry.js';
+import { SecretTargetManager } from '../../secret/targets.js';
 import { appOwner } from '../../onboard/app-owner.js';
 import { startHeartbeat } from '../../guardian/heartbeat.js';
 import { GuardianUpdateHandoff } from '../../guardian/update-handoff.js';
@@ -153,7 +157,7 @@ export async function ensureBotProfile(
   if (store.getProfile(profileName)) return true;
 
   if (!options.allowOnboarding) {
-    throw new Error('还没有飞书 / Lark 应用。请先运行 npx hailit@latest setup。');
+    throw new Error(`还没有飞书 / Lark 应用。请先运行 ${CLI} setup。`);
   }
 
   try {
@@ -315,10 +319,8 @@ export async function startBridgeEngine(
   });
   const densityStore = new DensityStore(scopeSettings.values('density'));
   const chatBubbles = new ChatBubbles();
-  const secretRequests = new SecretRequestRegistry({
-    configured: () => Boolean(configStore.getProfile(profileName)?.accounts.appSecret),
-    set: (value) => configStore.setAppSecret(profileName, value),
-  });
+  const wizardStore = new WizardStore();
+  const secretRequests = new SecretRequestRegistry(new SecretTargetManager({ agents, profiles: configStore, profileName }));
   const accessManager = new AccessManager(configStore, profileName);
   /** Everyone whose messages the latest turn of a session worked on, its starter first. */
   const sessionSpeakers = new Map<string, Set<string>>();
@@ -382,6 +384,16 @@ export async function startBridgeEngine(
         updateCard: async (messageId, card) => liveChannel().updateCard(messageId, card),
       },
     }),
+    secret: buildSecretHandler({
+      sessions,
+      tasks,
+      scopes: scopeDirectory,
+      requests: secretRequests,
+      agentForSession: (sessionId) => sessions.agentForSession(sessionId),
+      actorForSession: (sessionId) => sessionSpeakers.get(sessionId)?.values().next().value,
+      isAdmin: (actor) => accessManager.isAdmin(actor),
+      sendCard: async (chatId, card, options) => liveChannel().sendCard(chatId, card, options),
+    }),
     file: buildFileHandler({
       sessions,
       scopeDirectory,
@@ -417,7 +429,7 @@ export async function startBridgeEngine(
         if (sessions.agentForSession(sessionId) !== agent.id) return undefined;
         const model = agent.models.get(scope) ?? await defaultModelFor(scope);
         const route = model ? await agent.catalog.route(model) : undefined;
-        return route && await agent.adapter.selectModel(sessionId, route)
+        return route && await agent.adapter.selectModel(sessionId, agent.catalog.withEffort(route, agent.models.effort(scope)))
           ? routeText(route)
           : undefined;
       },
@@ -467,7 +479,7 @@ export async function startBridgeEngine(
   const resolveAgent = async (
     scope: string,
     first: Pick<QueuedMessage, 'chatId' | 'messageId'>,
-  ): Promise<{ agent: Agent; provider?: string; model?: string } | undefined> => {
+  ): Promise<{ agent: Agent; provider?: string; model?: string; effort?: string } | undefined> => {
     const explain = async (zh: string, en: string): Promise<undefined> => {
       await streaming?.sendMarkdown(first.chatId, bilingualMarkdown(zh, en), { replyTo: first.messageId });
       return undefined;
@@ -506,7 +518,7 @@ export async function startBridgeEngine(
         `⚠️ ${agent.name} does not have the model \`${model}\`. Send \`/model\` to pick another one.`,
       );
     }
-    return { agent, ...route };
+    return { agent, ...agent.catalog.withEffort(route, agent.models.effort(scope)) };
   };
 
   /** Everything a run needs besides its messages. */
@@ -760,6 +772,7 @@ export async function startBridgeEngine(
     languagePolicies,
     questions,
     secretRequests,
+    wizardStore,
     densityStore,
     stepNudgeStore,
     groupConsent,

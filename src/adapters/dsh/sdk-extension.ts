@@ -72,3 +72,42 @@ export interface LarkModelResult {
 
 /** Which models dsh can use right now, and its default; answered without opening a session. */
 export const LARK_MODELS = 'lark/models';
+
+/** Which providers dsh has, what each offers beyond that, and which can be added; answered without opening a session. */
+export const LARK_PROVIDERS = 'lark/providers';
+
+/** Where a provider is configured to connect; dsh's own directory does not repeat it. */
+export interface LarkEndpoint {
+  baseURL?: string;
+  api?: string;
+  /** Name of the credential, never its value. */
+  apiKeyEnv?: string;
+}
+
+export interface LarkProvidersRequest {
+  /** Configured pi-ai providers by id. */
+  endpoints: Record<string, LarkEndpoint>;
+  /** Only ask this endpoint, which is not configured yet. */
+  probe?: LarkEndpoint;
+}
+
+export interface LarkModel {
+  id: string;
+  /** The provider offers it, but dsh serves it only once its configuration lists it. */
+  unserved?: true;
+}
+
+export interface LarkProvider {
+  id: string;
+  name: string;
+  /** Empty while the provider has no credential. */
+  models: LarkModel[];
+  /** Why the provider's own list could not be read; `models` is then what dsh knows. */
+  error?: string;
+}
+
+export interface LarkProvidersResult {
+  providers: LarkProvider[];
+  /** Providers dsh ships that need nothing but an API key. */
+  available: Array<{ id: string; name: string }>;
+}

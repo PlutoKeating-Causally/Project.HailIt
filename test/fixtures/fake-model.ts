@@ -5,10 +5,12 @@ export interface FakeModel {
   url: string;
   /** Text of the last message of every request, oldest first. */
   readonly seen: string[];
-  /** Authorization header of every request. */
+  /** Authorization header of every request that was accepted; `wrong-key` is not. */
   readonly keys: string[];
   /** Id of the model every request asked for. */
   readonly models: string[];
+  /** Reasoning effort every request asked for. */
+  readonly efforts: Array<string | undefined>;
   /** System prompt of every request. */
   readonly systems: string[];
   /** Names of the tools every request offered. */
@@ -168,6 +170,8 @@ export async function startFakeModel({ shellTool = 'shell', shellArgument = 'com
   const systems: string[] = [];
   const offered: string[][] = [];
   const models: string[] = [];
+  let closed: string | undefined;
+  const efforts: Array<string | undefined> = [];
   const state = { refusing: false };
   const server: Server = createServer((request, response) => {
     let body = '';
@@ -175,12 +179,28 @@ export async function startFakeModel({ shellTool = 'shell', shellArgument = 'com
     request.on('end', () => {
       void (async () => {
         const path = new URL(request.url!, 'http://x').pathname;
+        if (request.headers.authorization === 'Bearer wrong-key') {
+          response.writeHead(401, { 'content-type': 'application/json' });
+          return void response.end(JSON.stringify({ error: { message: 'Authentication Fails', type: 'authentication_error' } }));
+        }
         if (request.method === 'GET') {
-          return void response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ data: ['fake', 'other'].map((id) => ({ id, type: 'model', display_name: id })) }));
+          // Whoever holds the limited key has to find out by trying.
+          if (request.headers.authorization === 'Bearer limited-key') return void response.writeHead(404).end();
+          return void response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ data: ['fake', 'other', 'brand-new'].map((id) => ({ id, type: 'model', display_name: id })) }));
         }
         if (path.endsWith('/count_tokens')) return void response.writeHead(200, { 'content-type': 'application/json' }).end('{"input_tokens":10}');
+        // A good key of an account that may not use the first model it is tried on.
+        if (request.headers.authorization === 'Bearer limited-key') {
+          const { model } = JSON.parse(body) as { model: string };
+          closed ??= model;
+          if (model === closed) {
+            response.writeHead(403, { 'content-type': 'application/json' });
+            return void response.end(JSON.stringify({ error: { message: 'No access to this model', type: 'permission_error' } }));
+          }
+        }
         keys.push(request.headers.authorization ?? '');
-        const { model, messages: sent, tools } = askedOf(path, JSON.parse(body) as Body);
+        const asked = JSON.parse(body) as Body;
+        const { model, messages: sent, tools } = askedOf(path, asked);
         // Some agents have a small model name the conversation, which offers no tools.
         if (tools.length === 0 && !path.endsWith('/completions')) {
           response.writeHead(200, { 'content-type': 'text/event-stream' });
@@ -189,6 +209,7 @@ export async function startFakeModel({ shellTool = 'shell', shellArgument = 'com
           return void voice.end();
         }
         models.push(model);
+        efforts.push(asked.reasoning_effort ?? asked.reasoning?.effort);
         const [system, messages] = [true, false].map((wanted) => sent.flatMap(withoutNotes).filter(({ role }) => (role === 'system') === wanted)) as [Message[], Message[]];
         systems.push(JSON.stringify(system));
         offered.push(tools);
@@ -233,6 +254,7 @@ export async function startFakeModel({ shellTool = 'shell', shellArgument = 'com
     seen,
     keys,
     models,
+    efforts,
     systems,
     offered,
     close: () => new Promise<void>((resolve) => {

@@ -62,7 +62,7 @@ npx -y https://github.com/PlutoKeating-Causally/Project.HailIt/releases/latest/d
 
 ## 模型报错
 
-先在电脑上直接用这个 agent 说一句话。那里也报错，就在 agent 里重新登录或换 key；那里正常，就在飞书发 `/model` 换一个模型再试。
+先在电脑上直接用这个 agent 说一句话。那里也报错，就在 agent 里重新登录，或在飞书发 `/config` 换 key；那里正常，就在飞书发 `/model` 换一个模型再试。
 
 发图片时出错，请换成支持图片的模型。
 

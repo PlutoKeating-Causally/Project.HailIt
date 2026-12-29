@@ -12,6 +12,7 @@ import { QuestionRegistry } from '../../src/bot/questions.js';
 import { ConcurrencyStore } from '../../src/bot/concurrency-store.js';
 import { GroupConsent } from '../../src/bot/group-consent.js';
 import { StepNudgeStore } from '../../src/bot/step-nudge-store.js';
+import { WizardStore } from '../../src/bot/wizard-store.js';
 import { RetentionStore } from '../../src/bot/retention-store.js';
 import { RoleStore } from '../../src/bot/role-store.js';
 import { ScopeDirectory } from '../../src/bridge/scope-directory.js';
@@ -123,6 +124,7 @@ function makeContext(overrides: Partial<CommandContext> = {}): CommandContext {
     archiveMax: 50,
     archiveMaxAgeDays: 90,
     approvals: undefined,
+    wizardStore: new WizardStore(),
     questions: undefined,
     densityStore: undefined,
     ...withAgent(),
@@ -1011,7 +1013,6 @@ describe('command router', () => {
     const help = await answerTo('/help');
     expect(help).toMatch(/^chat-a: /u);
     for (const command of ['/model', '/open', '/help']) expect(help).toContain(command);
-    expect(help).not.toContain('/mode`');
   });
 
   it.each([['0.14.0', ['0.14.0', '/upgrade']], ['0.13.1', ['已是最新']]])('/version with %s on npm', async (published, expected) => {

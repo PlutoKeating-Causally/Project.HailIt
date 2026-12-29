@@ -74,7 +74,8 @@ HailIt 以命令行程序发布，不导出可引用的模块。本文列出命�
 | `toolCallSession(meta)` | 从工具调用的元数据里取出所属会话 |
 | `onFollowUp(listener)` | agent 自行开始的轮次 |
 | `refreshPermissions()` | 让权限变化对打开的会话生效 |
-| `listModels()` | agent 现在能用的服务商与模型，以及它自己的默认；只读，不碰登录和配置 |
+| `listModels()` | agent 现在能用的服务商与模型，以及它自己的默认；模型的推理强度档位在 `efforts` |
+| `providers?` | 可选。增删服务商、模型和 key，设默认模型，写进 agent 自己的配置与凭据库 |
 | `selectModel(id, route)` | 运行中换模型 |
 | `dispose()` | 停掉它启动的一切 |
 

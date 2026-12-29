@@ -41,7 +41,8 @@
 
 - 新 agent 只加 `src/adapters/<id>/`、登记表一行、测试与支持列表；通过 `test/contract/` 才能写成已支持。
 - `src/bridge/`、`src/card/`、`src/commands/` 不出现按 agent 名字分支的代码；可选能力看适配器是否实现了对应方法。
-- 只做飞书通道：agent 的登录、服务商、key、配置和安装由 agent 自己管，只用它公开的接口，不写它的文件。唯一的例外是 dsh 的受管 profile，它是 dsh 加载机器人扩展的公开方式。
+- 服务商、key、模型和推理强度可以在飞书里管，只经适配器的 `providers` 与 `efforts`，值存在 agent 自己的配置和凭据库，机器人不留副本。安装与网页登录由 agent 自己做。
+- 功能对 dsh-lark-bot 0.24.0 只多不少；要去掉任何一项，先由人类 owner 点头，并写进 `docs/design/0003`。
 - 卡片：同一行最多一个按钮；不显示内部标识；次要文字从少。按钮与分栏只在 `src/card/kit.ts` 构造。
 - 卡片与命令文案中英成对；`/help` 是命令权威清单，加减命令要同步 `docs/MANUAL.md`。
 - 测试里涉及系统服务、npm 和更新的一律注入替身，不碰真实的服务与 `~/.lark-bot`；`test/global-setup.ts` 另把 HOME 换成临时目录并断开用户级 systemd。

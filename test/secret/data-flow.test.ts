@@ -10,9 +10,12 @@ describe('secret data-flow boundary', () => {
   it('keeps a unique sentinel out of every agent and durable projection fixture', async () => {
     const sentinel = 'SENTINEL_secret_85_never_project';
     const stored: string[] = [];
-    const registry = new SecretRequestRegistry({ configured: () => true, set: async (value) => { stored.push(value); } });
-    const request = registry.register('chat-a', 'ou_admin');
-    const receipt = await registry.submit('chat-a', request.id, 'ou_admin', sentinel);
+    const registry = new SecretRequestRegistry({
+      validate: () => {}, configured: async () => true, remove: async () => true, set: async (_place, value) => { stored.push(value); },
+    });
+    const request = registry.register({ scope: 'chat-a', agent: 'a', ownerId: 'ou_admin', target: 'credential', reference: 'deepseek', purpose: '' });
+    const view = registry.get('chat-a', request.id)!;
+    const receipt = await registry.submit({ scope: 'chat-a', id: request.id, operatorId: 'ou_admin', value: sentinel });
     expect(stored).toEqual([sentinel]);
 
     let logs = '';
@@ -26,7 +29,7 @@ describe('secret data-flow boundary', () => {
     });
     const projections = {
       prompt: renderAgentManual(),
-      session: [], jobs: [], archive: [], card: renderSecretCard(request), receipt, logs,
+      session: [], jobs: [], archive: [], card: renderSecretCard(view), receipt, logs,
       diagnostic: diagnostic.content.toString('utf8'), response: `ok=${String(receipt.ok)}`,
     };
     expect(JSON.stringify(projections)).not.toContain(sentinel);

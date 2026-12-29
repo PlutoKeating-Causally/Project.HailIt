@@ -9,7 +9,7 @@
 ## 做法
 
 1. **取回，再改。** 被删的文件从起点提交取回，测试一起取回，只改与 agent 对接的部分。
-2. **模型。** 每个 agent 用 `listModels()` 报告它现在能用什么，机器人在上面做查找、切换和默认。
+2. **模型。** 每个 agent 用 `listModels()` 报告它现在能用什么，`providers` 管理服务商、密钥和模型。
 3. **权限。** agent 要问的才到飞书来，`/permission` 只决定怎样回答，见 [0005](0005-hailit.md)。
 4. **守护与托管。** 心跳、接管、安全模式、更新交接与回滚、无 systemd 时的托管照原设计，拉起的进程由 dsh profile 换成机器人自己。
 5. **dsh 适配器。** 使用原来的 SDK 适配器、受管 profile 和扩展。
@@ -20,8 +20,10 @@
 
 ## 有意不同的地方
 
-- **不替 agent 管理。** 机器人是通道，agent 本身是完整可用的。添加服务商、填写和删除 key、登记模型（原来的 `/provider`、`/key`、`/model add|remove`、`lark_request_secret`）没有对应物，在 agent 自己的界面里做。`/model default` 只改机器人的默认，不写 agent 的配置。
-- **不插手做事方式。** 没有计划门禁、任务强度和行事守则，不关 agent 自带的组件。
+- **推理强度。** 原来的 `/mode`、`/effort` 往提示词里加一段固定的话。现在选的是模型自己的推理强度档位，提示词不变。
+- **不插手做事方式。** 没有计划门禁和行事守则，不关 agent 自带的组件。
+
+服务商、密钥和模型登记（`/provider`、`/key`、`/config`、`/model add|remove`、`lark_request_secret`）在 0.3 到 0.5 里没有，0.6.0 起按原样恢复：适配器实现 `providers` 的 agent 才有，值写进 agent 自己的配置与凭据库。
 - **应用凭据。** 只存在配置文件里。服务的环境快照不再留一份，换过的 App Secret 不会在重启后变回旧值。
 - **环境变量。** `DSH_LARK_MODEL`、`DSH_LARK_PROVIDER`、`DSH_LARK_DSH_ARGS` 没有对应物：模型和服务商按 agent 在飞书里选，dsh 的参数由适配器决定。输出上限保留为 `LARK_BOT_DSH_MAX_TOKENS`。
 

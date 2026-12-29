@@ -11,7 +11,7 @@
 ## 命令
 
 - 安装：`pnpm install --frozen-lockfile`（pnpm 10.33.0，Node 22.13 以上）；用户侧是 `npx hailit@latest setup`
-- 验证：`pnpm typecheck && pnpm test && pnpm build`（CI 同款）；全量 `pnpm ci:local`
+- 验证：`pnpm typecheck && pnpm test && pnpm build`；全量 `pnpm ci:local`。不用 GitHub Actions，检查与发版都在本机跑
 - 真实 agent 测试：`LARK_BOT_E2E=1 pnpm vitest run test/contract test/e2e`，需要本机装有 `opencode`、`dsh`、`claude` 与 `codex`，用假模型，不联网；其中 `runtime.e2e` 用真实进程跑 `dist/`，先 `pnpm build`
 - 本地运行：`pnpm dev`（tsup watch）；`LARK_BOT_HOME=<临时目录> node bin/hailit.mjs start`
 - 本地包试装：`LARK_BOT_SETUP_PACKAGE=<tgz 路径> node bin/hailit.mjs setup`
@@ -20,7 +20,6 @@
 
 | 目录 | 装什么 | 生命周期 |
 |---|---|---|
-| `.github/` | CI 与 Release 工作流 | 长期 |
 | `bin/` | 命令行入口 `hailit.mjs`，`hailit` 与旧命令 `lark-bot` 都是它 | 长期 |
 | `src/` | 源码，分工见 `docs/ARCHITECTURE.md` | 长期 |
 | `test/` | vitest 测试与 fixtures，目录与 `src/` 对应 | 长期 |
@@ -50,8 +49,8 @@
 
 ## 谁能授权
 
-- 生产发布：人类 owner；推送 / 合并 `main`、打 `v*` tag（触发 `.github/workflows/release.yml`）必须当下显式授权，`feature/*` 与 `staging` 可自行推送。
-- 发布顺序：官网随 `main` 自动发布，下载入口指向最新的 Release，所以安装包要先就位。在本地 `main` 合并 `staging` 并打 tag，先只推 tag；流程跑完，把三个系统的安装包和 `.sha256` 传到同一个 Release，逐个下载核对，再推 `main`。流程重跑会重建 Release，安装包要重新传。
+- 生产发布：人类 owner；推送 / 合并 `main`、打 `v*` tag 必须当下显式授权，`feature/*` 与 `staging` 可自行推送。
+- 发布顺序：官网随 `main` 自动发布，下载入口指向最新的 Release，所以安装包要先就位。在本地 `main` 合并 `staging` 并打 tag，先只推 tag。`pnpm pack` 出包并另存一份固定名 `hailit.tgz`，`scripts/release-notes.mjs` 出说明，`scripts/package.mjs` 打三个系统的安装包，用 `gh release create --draft` 建草稿、传齐全部文件和 `.sha256`，核对后转正式，逐个下载核对，再推 `main`。
 - 改仓库可见性：仓库所有者 `PlutoKeating`（个人仓库），只能在 GitHub 仓库设置里改。
 
 ---

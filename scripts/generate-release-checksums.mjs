@@ -3,7 +3,7 @@
  * generate-release-checksums.mjs
  *
  * Generate a `<asset>.sha256` file for every `*.tgz` in a directory
- * (default `release-artifacts`). Used by `.github/workflows/release.yml` to
+ * (default `release-artifacts`). Run it before a release to
  * fulfill the SECURITY.md commitment: every published Release asset ships
  * with a SHA-256 checksum file.
  *
